@@ -13,9 +13,9 @@ export function HealthStatus({
     <Card className="w-full max-w-lg border border-[var(--crm-border)] bg-[var(--crm-surface)] shadow-sm">
       <Card.Header className="flex flex-row items-center justify-between gap-4">
         <div>
-          <Card.Title className="text-lg font-semibold text-[var(--crm-ink)]">
+          <h2 className="text-lg font-semibold text-[var(--crm-ink)]">
             Backend Connectivity
-          </Card.Title>
+          </h2>
           <Card.Description className="text-sm text-[var(--crm-ink-muted)]">
             Authoritative Go API health status
           </Card.Description>
