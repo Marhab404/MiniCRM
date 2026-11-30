@@ -1,1 +1,19 @@
 .DS_Store
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Frontend (Next.js / Node / pnpm / Testing)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
+
+# Backend (Go)
+backend/bin/
+backend/coverage.out
