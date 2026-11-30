@@ -16,11 +16,14 @@ The Project Owner approved the CRM-0 documentation setup plan ("Yes, implement t
 
 | Check | Evidence |
 | --- | --- |
-| Scope and content | Ten Markdown documents and the original `.gitignore`; no additional configuration, database, academic scope, or feature plans. |
-| Original documents | Agent instructions and production reservation preserved unchanged. Architecture changes limited to the project name. |
-| Navigation and layout | Local relative links, heading anchors, and fenced blocks checked. |
-| Tracking | One CRM-0 board row linking the plan and progress. Remote candidate and Git verification remain pending. |
+| Scope and content | Verified via `git diff --name-status origin/main...HEAD`: exactly 10 Markdown documents added relative to `main` (`.gitignore`), with no extra files. |
+| Original documents | [AGENTS.md](../../../AGENTS.md) preserves guidance and links to [rules.md](../rules.md); [production.md](../../foundation/production.md) contains only `# Production` and `Reserved for future implementation.`; [architecture.md](../../foundation/architecture.md) preserves the target specification. |
+| Navigation and layout | Checked 33 relative links and heading anchors across all 10 Markdown files, balanced fenced code blocks, and `git diff --check origin/main...HEAD` (0 errors). |
+| Tracking | [Implementation board](../board.md) updated `To Do` -> `In Progress` -> `Done`, linking `CRM-0` to its plan and progress records. |
 
 ## Closure
 
-The documentation package is prepared for review. No repository commit, push, pull request, verification result, or closure is claimed by this record. The Project Owner authorizes execution and decides acceptance and integration.
+- **Result:** `PASS`
+- **Branch:** `CRM-0/project-documentation-setup`
+- **Verified Documentation Commit:** `d8b64dd` (`docs: add project documentation and CRM-0 records`)
+- **Status:** Closed on the board as `Done` and pushed to `origin/CRM-0/project-documentation-setup`. Pull request prepared for Project Owner review and acceptance. Do not merge or start `CRM-1` without Owner authorization.
