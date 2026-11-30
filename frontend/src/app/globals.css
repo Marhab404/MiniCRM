@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Centralized MiniCRM Design System Tokens */
+:root {
+  --crm-bg: #f8fafc;
+  --crm-surface: #ffffff;
+  --crm-surface-subtle: #f1f5f9;
+  --crm-border: #e2e8f0;
+  --crm-ink: #0f172a;
+  --crm-ink-muted: #475569;
+  --crm-accent: #2563eb;
+}
+
+.dark {
+  --crm-bg: #0b1120;
+  --crm-surface: #111827;
+  --crm-surface-subtle: #1e293b;
+  --crm-border: #334155;
+  --crm-ink: #f8fafc;
+  --crm-ink-muted: #94a3b8;
+  --crm-accent: #60a5fa;
+}
+
+body {
+  background-color: var(--crm-bg);
+  color: var(--crm-ink);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
