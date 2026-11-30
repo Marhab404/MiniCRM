@@ -1,0 +1,119 @@
+package core
+
+import (
+	"fmt"
+	"log/slog"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config holds validated runtime configuration for the backend server.
+type Config struct {
+	Port              string
+	Environment       string
+	AllowedOrigins    []string
+	LogLevel          slog.Level
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+	RequestTimeout    time.Duration
+}
+
+// LoadConfig reads environment variables, applies defaults, and validates values.
+func LoadConfig() (Config, error) {
+	port := envOrDefault("PORT", "8080")
+	portNum, err := strconv.Atoi(port)
+	if err != nil || portNum < 1 || portNum > 65535 {
+		return Config{}, fmt.Errorf("invalid PORT %q: must be between 1 and 65535", port)
+	}
+
+	environment := envOrDefault("ENVIRONMENT", "development")
+	origins := parseOrigins(envOrDefault("ALLOWED_ORIGINS", "http://localhost:3000"))
+	if len(origins) == 0 {
+		return Config{}, fmt.Errorf("ALLOWED_ORIGINS must contain at least one origin")
+	}
+
+	logLevel, err := parseLogLevel(envOrDefault("LOG_LEVEL", "info"))
+	if err != nil {
+		return Config{}, err
+	}
+
+	readHeaderTimeout, err := parsePositiveDuration("READ_HEADER_TIMEOUT", "5s")
+	if err != nil {
+		return Config{}, err
+	}
+	readTimeout, err := parsePositiveDuration("READ_TIMEOUT", "15s")
+	if err != nil {
+		return Config{}, err
+	}
+	writeTimeout, err := parsePositiveDuration("WRITE_TIMEOUT", "15s")
+	if err != nil {
+		return Config{}, err
+	}
+	idleTimeout, err := parsePositiveDuration("IDLE_TIMEOUT", "60s")
+	if err != nil {
+		return Config{}, err
+	}
+	requestTimeout, err := parsePositiveDuration("REQUEST_TIMEOUT", "10s")
+	if err != nil {
+		return Config{}, err
+	}
+
+	return Config{
+		Port:              port,
+		Environment:       environment,
+		AllowedOrigins:    origins,
+		LogLevel:          logLevel,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		RequestTimeout:    requestTimeout,
+	}, nil
+}
+
+func envOrDefault(key, fallback string) string {
+	if val := strings.TrimSpace(os.Getenv(key)); val != "" {
+		return val
+	}
+	return fallback
+}
+
+func parseOrigins(raw string) []string {
+	parts := strings.Split(raw, ",")
+	origins := make([]string, 0, len(parts))
+	for _, part := range parts {
+		trimmed := strings.TrimSpace(part)
+		if trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+	return origins
+}
+
+func parseLogLevel(raw string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "debug":
+		return slog.LevelDebug, nil
+	case "info":
+		return slog.LevelInfo, nil
+	case "warn", "warning":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
+		return 0, fmt.Errorf("invalid LOG_LEVEL %q: must be debug, info, warn, or error", raw)
+	}
+}
+
+func parsePositiveDuration(key, fallback string) (time.Duration, error) {
+	raw := envOrDefault(key, fallback)
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("invalid %s %q: must be a positive duration", key, raw)
+	}
+	return d, nil
+}

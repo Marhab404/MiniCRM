@@ -2,28 +2,50 @@
 
 ## Current Checkout
 
-CRM-0 establishes the project documentation. Git and a Markdown viewer are sufficient to review this checkout. The frontend, backend, and CI workflows are planned for subsequent implementations.
+CRM-1 establishes the minimal application foundation following the [architecture specification](architecture.md):
 
-## Reviewing a Documentation Change
+- **Backend (`backend/`):** Go HTTP API (`net/http`, `log/slog`, `GET /api/v1/health`) with `app/`, `core/`, `plugs/`, and `modules/` layers.
+- **Frontend (`frontend/`):** Static, client-only Next.js application (`output: 'export'`) with TypeScript, Zod, Tailwind CSS, HeroUI, Biome, Vitest, and Playwright.
+- **Tooling & CI:** Root [`.editorconfig`](../../.editorconfig) and [CI workflow](../../.github/workflows/ci.yml). Database integrations, authentication, and CRM business features are reserved for subsequent implementations.
 
-Start with the approved plan linked from the [implementation board](../implementations/board.md). From the repository root, use the check that matches the state of the change.
+## Local Setup and Running
 
-| Change state | Command | What to review |
-| --- | --- | --- |
-| Working tree | `git status --short` | New, edited, and staged paths against the plan’s inventory. |
-| Unstaged edits | `git diff --check` | Whitespace errors in tracked edits. |
-| Staged files | `git diff --cached --check` | Whitespace errors in the proposed commit, including newly staged files. |
-| Committed branch | `git diff --check origin/main...HEAD` | Whitespace errors across the full branch change. |
+Prerequisites: Go `1.25+`, Node.js `22+`, and pnpm `12+`.
 
-Preview the changed pages. Follow each relative link from its containing file, including links to headings. Check that the board leads to the correct plan and progress record, and record the checks performed for the candidate commit.
+1. **Environment files:** Copy [`backend/.env.example`](../../backend/.env.example) to `backend/.env` (if customizing locally) and [`frontend/.env.example`](../../frontend/.env.example) to `frontend/.env.local`.
+2. **Backend:**
 
-## Planned Environment and Configuration
+   ```sh
+   cd backend
+   go run ./cmd/api
+   ```
 
-The target frontend is a static Next.js and TypeScript browser application. Its build receives public settings such as the Go API base URL. The Go backend owns private configuration and service credentials. Separate development, preview/test, and production resources when configuring Neon PostgreSQL, Upstash Redis, and Vercel Blob. The architecture specifies the [shared editor settings](architecture.md#global-configuration) and [environment isolation](architecture.md#managed-services-and-environment-isolation).
+   Defaults to `:8080` and allows `http://localhost:3000` via `ALLOWED_ORIGINS`.
+
+3. **Frontend:**
+
+   ```sh
+   cd frontend
+   pnpm install
+   pnpm dev
+   ```
+
+   Opens at `http://localhost:3000` and verifies connectivity against `/api/v1/health`.
+
+## Verification Commands
+
+| Scope | Commands |
+| --- | --- |
+| Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `go test -race -cover ./...`, `go build ./cmd/api` |
+| Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
+| Full-stack E2E (`frontend/`) | With the Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
+| Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
+
+## Environment and Configuration
+
+Frontend public settings (`NEXT_PUBLIC_*`) are read at build time; private configuration and future service credentials belong exclusively in the Go backend. See [Global Configuration](architecture.md#global-configuration) and [Managed Services and Environment Isolation](architecture.md#managed-services-and-environment-isolation) for shared formatting and future resource isolation rules.
 
 ## Engineering Standards
-
-Use these sections when an implementation introduces the relevant application code or tooling.
 
 | Topic | Frontend | Backend |
 | --- | --- | --- |
