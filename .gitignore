@@ -17,3 +17,8 @@ frontend/test-results/
 # Backend (Go)
 backend/bin/
 backend/coverage.out
+
+# JupyterLab
+.ipynb_checkpoints/
+infra/notebooks/*.ipynb
+!infra/notebooks/.gitkeep
