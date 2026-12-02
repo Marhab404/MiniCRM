@@ -3,26 +3,29 @@
 ## Current Checkout
 
 - **Application Foundation (CRM-1):** Go HTTP API (`backend/`, `GET /api/v1/health`), static Next.js frontend (`frontend/`, `output: 'export'`), root [`.editorconfig`](../../.editorconfig), and [CI workflow](../../.github/workflows/ci.yml) following the [architecture specification](architecture.md).
-- **Local Infrastructure (CRM-2):** Containerized services in [`compose.yaml`](../../compose.yaml) (PostgreSQL, Apache Kafka in KRaft mode, Apache Spark Master/Worker, MinIO with bucket initialization, and JupyterLab) on the `minicrm-net` bridge network with persistent volumes and health checks. Database schemas, authentication, CRM business features, and Big Data jobs are reserved for subsequent implementations.
+- **Local Infrastructure (CRM-2):** Containerized services in [`compose.yaml`](../../compose.yaml) (PostgreSQL, Apache Kafka in KRaft mode, Apache Spark Master/Worker, MinIO with bucket initialization, and JupyterLab) on `minicrm-net` with persistent volumes and health checks.
+- **Database Foundation (CRM-3):** PostgreSQL integration via `pgx/v5` (`pgxpool`), transaction helpers, database-backed `/api/v1/health` check, and versioned SQL migrations (`backend/migrations/`, `cmd/migrate`) defining `users`, `tenants`, and `memberships`. Authentication, CRM business features, and Big Data jobs are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
 Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Compose.
 
 1. **Environment files:** Copy [`.env.example`](../../.env.example) to `.env` (for Docker Compose), [`backend/.env.example`](../../backend/.env.example) to `backend/.env` (if customizing locally), and [`frontend/.env.example`](../../frontend/.env.example) to `frontend/.env.local`.
-2. **Infrastructure (optional for CRM-1 health check):**
+2. **Infrastructure & Migrations:**
 
    ```sh
    docker compose up -d
+   cd backend
+   DATABASE_URL=postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable go run ./cmd/migrate up
    ```
 
-   Starts PostgreSQL (`:5432`), Kafka (`:9094`), Spark Master (`:7077`, UI `:8081`), Spark Worker (UI `:8082`), MinIO (`:9000`, Console `:9001`), and JupyterLab (`:8888`, notebooks in `infra/notebooks/`). Stop with `docker compose down` (add `-v` to reset volumes).
+   Starts PostgreSQL (`:5432`), Kafka (`:9094`), Spark Master (`:7077`, UI `:8081`), Spark Worker (UI `:8082`), MinIO (`:9000`, Console `:9001`), and JupyterLab (`:8888`, notebooks in `infra/notebooks/`). Use `go run ./cmd/migrate status` or `down` to inspect or revert migrations. Stop services with `docker compose down` (add `-v` to reset volumes).
 
 3. **Backend:**
 
    ```sh
    cd backend
-   go run ./cmd/api
+   DATABASE_URL=postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable go run ./cmd/api
    ```
 
    Defaults to `:8080` and allows `http://localhost:3000` via `ALLOWED_ORIGINS`.
@@ -42,14 +45,14 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Com
 | Scope | Commands |
 | --- | --- |
 | Infrastructure (repo root) | `docker compose --env-file .env.example config -q`, `docker compose --env-file .env.example up -d`, `docker compose --env-file .env.example ps` |
-| Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `go test -race -cover ./...`, `go build ./cmd/api` |
+| Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
-| Full-stack E2E (`frontend/`) | With the Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
+| Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
 
 ## Environment and Configuration
 
-Frontend public settings (`NEXT_PUBLIC_*`) are read at build time; private configuration and service credentials belong exclusively in the Go backend and root `.env` (ignored by Git). See [Global Configuration](architecture.md#global-configuration) and [Managed Services and Environment Isolation](architecture.md#managed-services-and-environment-isolation) for shared formatting and environment isolation rules.
+Frontend public settings (`NEXT_PUBLIC_*`) are read at build time; private configuration and service credentials (`DATABASE_URL`, pool limits) belong exclusively in the Go backend and root `.env` (ignored by Git). See [Global Configuration](architecture.md#global-configuration) and [Managed Services and Environment Isolation](architecture.md#managed-services-and-environment-isolation) for shared formatting and environment isolation rules.
 
 ## Engineering Standards
 

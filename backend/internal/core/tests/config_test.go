@@ -13,6 +13,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 	t.Setenv("ENVIRONMENT", "")
 	t.Setenv("ALLOWED_ORIGINS", "")
 	t.Setenv("LOG_LEVEL", "")
+	t.Setenv("DATABASE_URL", "postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable")
 
 	cfg, err := core.LoadConfig()
 	if err != nil {
@@ -30,9 +31,27 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.ReadHeaderTimeout != 5*time.Second {
 		t.Errorf("expected 5s read header timeout, got %v", cfg.ReadHeaderTimeout)
 	}
+	if cfg.DBMaxConns != 10 || cfg.DBMinConns != 2 {
+		t.Errorf("expected default pool 2..10, got %d..%d", cfg.DBMinConns, cfg.DBMaxConns)
+	}
+}
+
+func TestLoadConfigMissingDatabaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	if _, err := core.LoadConfig(); err == nil {
+		t.Fatal("expected error when DATABASE_URL is missing")
+	}
+}
+
+func TestLoadConfigInvalidDatabaseURLScheme(t *testing.T) {
+	t.Setenv("DATABASE_URL", "mysql://localhost:3306/minicrm")
+	if _, err := core.LoadConfig(); err == nil {
+		t.Fatal("expected error for non-postgres DATABASE_URL")
+	}
 }
 
 func TestLoadConfigInvalidPort(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable")
 	t.Setenv("PORT", "99999")
 	if _, err := core.LoadConfig(); err == nil {
 		t.Fatal("expected error for invalid PORT")
@@ -40,6 +59,7 @@ func TestLoadConfigInvalidPort(t *testing.T) {
 }
 
 func TestLoadConfigInvalidLogLevel(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable")
 	t.Setenv("LOG_LEVEL", "verbose")
 	if _, err := core.LoadConfig(); err == nil {
 		t.Fatal("expected error for invalid LOG_LEVEL")

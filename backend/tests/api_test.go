@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -13,6 +14,10 @@ import (
 	"github.com/Marhab404/MiniCRM/backend/internal/core"
 )
 
+type stubHealthPinger struct{}
+
+func (stubHealthPinger) Ping(_ context.Context) error { return nil }
+
 func TestAPIHealthSmoke(t *testing.T) {
 	cfg := core.Config{
 		Port:           "8080",
@@ -22,7 +27,7 @@ func TestAPIHealthSmoke(t *testing.T) {
 		RequestTimeout: 5 * time.Second,
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	srv := httptest.NewServer(app.NewRouter(cfg, logger))
+	srv := httptest.NewServer(app.NewRouterWithHealthPinger(cfg, logger, stubHealthPinger{}))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/v1/health")

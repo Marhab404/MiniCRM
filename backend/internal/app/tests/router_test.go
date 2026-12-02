@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -11,6 +12,10 @@ import (
 	"github.com/Marhab404/MiniCRM/backend/internal/app"
 	"github.com/Marhab404/MiniCRM/backend/internal/core"
 )
+
+type okPinger struct{}
+
+func (okPinger) Ping(_ context.Context) error { return nil }
 
 func testRouterConfig() core.Config {
 	return core.Config{
@@ -24,7 +29,7 @@ func testRouterConfig() core.Config {
 
 func TestRouterCORSAndSecurityHeaders(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	router := app.NewRouter(testRouterConfig(), logger)
+	router := app.NewRouterWithHealthPinger(testRouterConfig(), logger, okPinger{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
 	req.Header.Set("Origin", "http://localhost:3000")
@@ -48,7 +53,7 @@ func TestRouterCORSAndSecurityHeaders(t *testing.T) {
 
 func TestRouterCORSPreflight(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	router := app.NewRouter(testRouterConfig(), logger)
+	router := app.NewRouterWithHealthPinger(testRouterConfig(), logger, okPinger{})
 
 	req := httptest.NewRequest(http.MethodOptions, "/api/v1/health", nil)
 	req.Header.Set("Origin", "http://localhost:3000")
