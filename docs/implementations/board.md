@@ -7,4 +7,4 @@ This board records the official status of each implementation.
 | CRM-0 | Project Documentation Setup | Done | [Plan](CRM-0/plan.md) | [Progress](CRM-0/progress.md) |
 | CRM-1 | Application Foundation Setup | Done | [Plan](CRM-1/plan.md) | [Progress](CRM-1/progress.md) |
 | CRM-2 | Infrastructure Setup | Done | [Plan](CRM-2/plan.md) | [Progress](CRM-2/progress.md) |
-| CRM-3 | Database Foundation Setup | In Progress | [Plan](CRM-3/plan.md) | [Progress](CRM-3/progress.md) |
+| CRM-3 | Database Foundation Setup | Done | [Plan](CRM-3/plan.md) | [Progress](CRM-3/progress.md) |
