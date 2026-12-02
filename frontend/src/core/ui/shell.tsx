@@ -19,6 +19,7 @@ export interface AppShellProps {
   children: ReactNode;
   navItems?: ReadonlyArray<NavItem>;
   brandName?: string;
+  headerActions?: ReactNode;
 }
 
 function SidebarNav({
@@ -59,6 +60,7 @@ export function AppShell({
   children,
   navItems = DEFAULT_NAV_ITEMS,
   brandName = "MiniCRM",
+  headerActions,
 }: AppShellProps) {
   const pathname = usePathname() ?? "/";
 
@@ -112,7 +114,10 @@ export function AppShell({
                 {brandName}
               </span>
             </div>
-            <ThemeSwitcher />
+            <div className="flex items-center gap-3">
+              {headerActions}
+              <ThemeSwitcher />
+            </div>
           </header>
 
           <main

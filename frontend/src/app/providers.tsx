@@ -2,15 +2,18 @@
 
 import { AppShell, type NavItem, ThemeProvider } from "@/core/ui";
 import { AuthProvider, useAuth } from "@/plugs/auth";
+import { WorkspaceHeaderSwitcher, WorkspaceProvider } from "@/plugs/workspaces";
 import { Toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-function ShellWithAuthNav({ children }: { children: ReactNode }) {
+function ShellWithContext({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
   const navItems: NavItem[] = user
     ? [
         { label: "Overview", href: "/" },
+        { label: "Workspaces", href: "/workspaces" },
+        { label: "Workspace settings", href: "/workspaces/settings" },
         { label: "Account", href: "/account" },
       ]
     : [
@@ -19,7 +22,16 @@ function ShellWithAuthNav({ children }: { children: ReactNode }) {
         { label: "Create account", href: "/register" },
       ];
 
-  return <AppShell navItems={navItems}>{children}</AppShell>;
+  return (
+    <WorkspaceProvider isAuthenticated={Boolean(user)}>
+      <AppShell
+        navItems={navItems}
+        headerActions={user ? <WorkspaceHeaderSwitcher /> : null}
+      >
+        {children}
+      </AppShell>
+    </WorkspaceProvider>
+  );
 }
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -27,7 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <Toast.Provider placement="bottom end" />
       <AuthProvider>
-        <ShellWithAuthNav>{children}</ShellWithAuthNav>
+        <ShellWithContext>{children}</ShellWithContext>
       </AuthProvider>
     </ThemeProvider>
   );
