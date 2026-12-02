@@ -14,12 +14,13 @@ const maxAuthBodyBytes int64 = 64 * 1024
 
 // Handler translates HTTP requests to auth module commands and queries.
 type Handler struct {
-	commands     *authmod.Commands
-	queries      *authmod.Queries
-	limiter      *core.RateLimiter
-	logger       *slog.Logger
-	cookieName   string
-	cookieSecure bool
+	commands         *authmod.Commands
+	queries          *authmod.Queries
+	limiter          *core.RateLimiter
+	logger           *slog.Logger
+	cookieName       string
+	tenantCookieName string
+	cookieSecure     bool
 }
 
 // NewHandler constructs an auth HTTP handler.
@@ -29,15 +30,17 @@ func NewHandler(
 	limiter *core.RateLimiter,
 	logger *slog.Logger,
 	cookieName string,
+	tenantCookieName string,
 	cookieSecure bool,
 ) *Handler {
 	return &Handler{
-		commands:     commands,
-		queries:      queries,
-		limiter:      limiter,
-		logger:       logger,
-		cookieName:   cookieName,
-		cookieSecure: cookieSecure,
+		commands:         commands,
+		queries:          queries,
+		limiter:          limiter,
+		logger:           logger,
+		cookieName:       cookieName,
+		tenantCookieName: tenantCookieName,
+		cookieSecure:     cookieSecure,
 	}
 }
 
@@ -95,6 +98,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.clearSessionCookie(w)
+	h.clearTenantCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -220,8 +224,18 @@ func (h *Handler) setSessionCookie(w http.ResponseWriter, rawToken string, expir
 }
 
 func (h *Handler) clearSessionCookie(w http.ResponseWriter) {
+	h.clearCookie(w, h.cookieName)
+}
+
+func (h *Handler) clearTenantCookie(w http.ResponseWriter) {
+	if h.tenantCookieName != "" {
+		h.clearCookie(w, h.tenantCookieName)
+	}
+}
+
+func (h *Handler) clearCookie(w http.ResponseWriter, name string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     h.cookieName,
+		Name:     name,
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
