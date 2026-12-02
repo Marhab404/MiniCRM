@@ -26,6 +26,11 @@ type Config struct {
 	DBMaxConnLifetime time.Duration
 	DBMaxConnIdleTime time.Duration
 	DBConnectTimeout  time.Duration
+	SessionCookieName string
+	SessionTTL        time.Duration
+	CookieSecure      bool
+	AuthRateLimit     int
+	AuthRateWindow    time.Duration
 }
 
 // LoadConfig reads environment variables, applies defaults, and validates values.
@@ -100,6 +105,24 @@ func LoadConfig() (Config, error) {
 		return Config{}, err
 	}
 
+	sessionCookieName := envOrDefault("SESSION_COOKIE_NAME", "minicrm_session")
+	sessionTTL, err := parsePositiveDuration("SESSION_TTL", "24h")
+	if err != nil {
+		return Config{}, err
+	}
+	cookieSecure, err := parseBool("COOKIE_SECURE", environment == "production")
+	if err != nil {
+		return Config{}, err
+	}
+	authRateLimit, err := parseInt32("AUTH_RATE_LIMIT", 10, 1)
+	if err != nil {
+		return Config{}, err
+	}
+	authRateWindow, err := parsePositiveDuration("AUTH_RATE_WINDOW", "1m")
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		Port:              port,
 		Environment:       environment,
@@ -116,6 +139,11 @@ func LoadConfig() (Config, error) {
 		DBMaxConnLifetime: dbMaxConnLifetime,
 		DBMaxConnIdleTime: dbMaxConnIdleTime,
 		DBConnectTimeout:  dbConnectTimeout,
+		SessionCookieName: sessionCookieName,
+		SessionTTL:        sessionTTL,
+		CookieSecure:      cookieSecure,
+		AuthRateLimit:     int(authRateLimit),
+		AuthRateWindow:    authRateWindow,
 	}, nil
 }
 
@@ -172,4 +200,16 @@ func parseInt32(key string, fallback int32, minVal int32) (int32, error) {
 		return 0, fmt.Errorf("invalid %s %q: must be an integer >= %d", key, raw, minVal)
 	}
 	return int32(v), nil
+}
+
+func parseBool(key string, fallback bool) (bool, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	v, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("invalid %s %q: must be true or false", key, raw)
+	}
+	return v, nil
 }

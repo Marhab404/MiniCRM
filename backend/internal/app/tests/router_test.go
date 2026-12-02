@@ -43,6 +43,9 @@ func TestRouterCORSAndSecurityHeaders(t *testing.T) {
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
 		t.Errorf("expected allowed origin header, got %q", got)
 	}
+	if got := rec.Header().Get("Access-Control-Allow-Credentials"); got != "true" {
+		t.Errorf("expected Allow-Credentials true, got %q", got)
+	}
 	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
 		t.Errorf("expected nosniff header, got %q", got)
 	}
@@ -63,5 +66,20 @@ func TestRouterCORSPreflight(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("expected 204 No Content, got %d", rec.Code)
+	}
+}
+
+func TestRouterRejectsMissingCSRFHeaderOnPost(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	router := app.NewRouterWithHealthPinger(testRouterConfig(), logger, okPinger{})
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", nil)
+	req.Header.Set("Origin", "http://localhost:3000")
+	rec := httptest.NewRecorder()
+
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 Forbidden for missing CSRF header, got %d", rec.Code)
 	}
 }
