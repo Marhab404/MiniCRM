@@ -1,18 +1,42 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+@theme {
+  --font-sans: var(--crm-font-sans);
+  --font-mono: var(--crm-font-mono);
+  --radius-sm: var(--crm-radius-sm);
+  --radius-md: var(--crm-radius-md);
+  --radius-lg: var(--crm-radius-lg);
+}
+
 /* Centralized MiniCRM Design System Tokens */
 :root {
+  --crm-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --crm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
   --crm-bg: #f8fafc;
   --crm-surface: #ffffff;
   --crm-surface-subtle: #f1f5f9;
   --crm-border: #e2e8f0;
   --crm-ink: #0f172a;
   --crm-ink-muted: #475569;
-  --crm-accent: #2563eb;
+  --crm-accent: #1d4ed8;
+  --accent: #1d4ed8;
+  --crm-accent-ink: #ffffff;
+  --crm-focus-ring: #2563eb;
+
+  --crm-radius-sm: 0.375rem;
+  --crm-radius-md: 0.5rem;
+  --crm-radius-lg: 0.75rem;
+
+  --crm-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --crm-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08);
 }
 
-.dark {
+.dark,
+[data-theme="dark"] {
   --crm-bg: #0b1120;
   --crm-surface: #111827;
   --crm-surface-subtle: #1e293b;
@@ -20,10 +44,22 @@
   --crm-ink: #f8fafc;
   --crm-ink-muted: #94a3b8;
   --crm-accent: #60a5fa;
+  --accent: #93c5fd;
+  --accent-foreground: #0b1120;
+  --crm-accent-ink: #0b1120;
+  --crm-focus-ring: #60a5fa;
+
+  --crm-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --crm-shadow-md: 0 4px 14px -2px rgb(0 0 0 / 0.5);
 }
 
 body {
   background-color: var(--crm-bg);
   color: var(--crm-ink);
-  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-family: var(--crm-font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--crm-focus-ring);
+  outline-offset: 2px;
 }
