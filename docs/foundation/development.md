@@ -2,18 +2,23 @@
 
 ## Current Checkout
 
-CRM-1 establishes the minimal application foundation following the [architecture specification](architecture.md):
-
-- **Backend (`backend/`):** Go HTTP API (`net/http`, `log/slog`, `GET /api/v1/health`) with `app/`, `core/`, `plugs/`, and `modules/` layers.
-- **Frontend (`frontend/`):** Static, client-only Next.js application (`output: 'export'`) with TypeScript, Zod, Tailwind CSS, HeroUI, Biome, Vitest, and Playwright.
-- **Tooling & CI:** Root [`.editorconfig`](../../.editorconfig) and [CI workflow](../../.github/workflows/ci.yml). Database integrations, authentication, and CRM business features are reserved for subsequent implementations.
+- **Application Foundation (CRM-1):** Go HTTP API (`backend/`, `GET /api/v1/health`), static Next.js frontend (`frontend/`, `output: 'export'`), root [`.editorconfig`](../../.editorconfig), and [CI workflow](../../.github/workflows/ci.yml) following the [architecture specification](architecture.md).
+- **Local Infrastructure (CRM-2):** Containerized services in [`compose.yaml`](../../compose.yaml) (PostgreSQL, Apache Kafka in KRaft mode, Apache Spark Master/Worker, MinIO with bucket initialization, and JupyterLab) on the `minicrm-net` bridge network with persistent volumes and health checks. Database schemas, authentication, CRM business features, and Big Data jobs are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
-Prerequisites: Go `1.25+`, Node.js `22+`, and pnpm `12+`.
+Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Compose.
 
-1. **Environment files:** Copy [`backend/.env.example`](../../backend/.env.example) to `backend/.env` (if customizing locally) and [`frontend/.env.example`](../../frontend/.env.example) to `frontend/.env.local`.
-2. **Backend:**
+1. **Environment files:** Copy [`.env.example`](../../.env.example) to `.env` (for Docker Compose), [`backend/.env.example`](../../backend/.env.example) to `backend/.env` (if customizing locally), and [`frontend/.env.example`](../../frontend/.env.example) to `frontend/.env.local`.
+2. **Infrastructure (optional for CRM-1 health check):**
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Starts PostgreSQL (`:5432`), Kafka (`:9094`), Spark Master (`:7077`, UI `:8081`), Spark Worker (UI `:8082`), MinIO (`:9000`, Console `:9001`), and JupyterLab (`:8888`, notebooks in `infra/notebooks/`). Stop with `docker compose down` (add `-v` to reset volumes).
+
+3. **Backend:**
 
    ```sh
    cd backend
@@ -22,7 +27,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, and pnpm `12+`.
 
    Defaults to `:8080` and allows `http://localhost:3000` via `ALLOWED_ORIGINS`.
 
-3. **Frontend:**
+4. **Frontend:**
 
    ```sh
    cd frontend
@@ -36,6 +41,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, and pnpm `12+`.
 
 | Scope | Commands |
 | --- | --- |
+| Infrastructure (repo root) | `docker compose --env-file .env.example config -q`, `docker compose --env-file .env.example up -d`, `docker compose --env-file .env.example ps` |
 | Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `go test -race -cover ./...`, `go build ./cmd/api` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
 | Full-stack E2E (`frontend/`) | With the Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
@@ -43,7 +49,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, and pnpm `12+`.
 
 ## Environment and Configuration
 
-Frontend public settings (`NEXT_PUBLIC_*`) are read at build time; private configuration and future service credentials belong exclusively in the Go backend. See [Global Configuration](architecture.md#global-configuration) and [Managed Services and Environment Isolation](architecture.md#managed-services-and-environment-isolation) for shared formatting and future resource isolation rules.
+Frontend public settings (`NEXT_PUBLIC_*`) are read at build time; private configuration and service credentials belong exclusively in the Go backend and root `.env` (ignored by Git). See [Global Configuration](architecture.md#global-configuration) and [Managed Services and Environment Isolation](architecture.md#managed-services-and-environment-isolation) for shared formatting and environment isolation rules.
 
 ## Engineering Standards
 
