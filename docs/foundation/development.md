@@ -4,7 +4,8 @@
 
 - **Application Foundation (CRM-1):** Go HTTP API (`backend/`, `GET /api/v1/health`), static Next.js frontend (`frontend/`, `output: 'export'`), root [`.editorconfig`](../../.editorconfig), and [CI workflow](../../.github/workflows/ci.yml) following the [architecture specification](architecture.md).
 - **Local Infrastructure (CRM-2):** Containerized services in [`compose.yaml`](../../compose.yaml) (PostgreSQL, Apache Kafka in KRaft mode, Apache Spark Master/Worker, MinIO with bucket initialization, and JupyterLab) on `minicrm-net` with persistent volumes and health checks.
-- **Database Foundation (CRM-3):** PostgreSQL integration via `pgx/v5` (`pgxpool`), transaction helpers, database-backed `/api/v1/health` check, and versioned SQL migrations (`backend/migrations/`, `cmd/migrate`) defining `users`, `tenants`, and `memberships`. Authentication, CRM business features, and Big Data jobs are reserved for subsequent implementations.
+- **Database Foundation (CRM-3):** PostgreSQL integration via `pgx/v5` (`pgxpool`), transaction helpers, database-backed `/api/v1/health` check, and versioned SQL migrations (`backend/migrations/`, `cmd/migrate`) defining `users`, `tenants`, and `memberships`.
+- **Shared Design System (CRM-4):** Centralized HeroUI and Tailwind CSS v4 tokens ([`globals.css`](../../frontend/src/app/globals.css)), `light`/`dark`/`system` theme provider, responsive `AppShell`, and reusable UI state/pattern primitives (`frontend/src/core/ui/`). Authentication, CRM business features, and Big Data jobs are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
