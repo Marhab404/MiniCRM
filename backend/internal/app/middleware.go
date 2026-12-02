@@ -19,7 +19,7 @@ func (sr *statusRecorder) WriteHeader(code int) {
 	sr.ResponseWriter.WriteHeader(code)
 }
 
-// Chain wraps next with global observability, security, CORS, timeout, and recovery middleware.
+// Chain wraps next with global observability, security, CORS, CSRF, timeout, and recovery middleware.
 func Chain(next http.Handler, cfg core.Config, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -38,13 +38,25 @@ func Chain(next http.Handler, cfg core.Config, logger *slog.Logger) http.Handler
 		origin := r.Header.Get("Origin")
 		if core.IsOriginAllowed(origin, cfg.AllowedOrigins) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
 			w.Header().Add("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID, X-CSRF-Protection")
 		}
 
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		if !core.ValidateCSRF(r, cfg.AllowedOrigins) {
+			_ = core.WriteProblem(w, core.ProblemDetail{
+				Type:     "about:blank",
+				Title:    "Forbidden",
+				Status:   http.StatusForbidden,
+				Detail:   "CSRF validation failed.",
+				Instance: r.URL.Path,
+			})
 			return
 		}
 

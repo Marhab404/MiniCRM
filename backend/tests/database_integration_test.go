@@ -31,17 +31,23 @@ func TestDatabaseMigrationsConstraintsAndTransactions(t *testing.T) {
 	}
 	defer pool.Close()
 
-	// Ensure clean state before testing migrations up/down/idempotency.
-	if _, err := core.MigrateDown(ctx, pool, migrations.FS); err != nil {
-		t.Fatalf("initial migrate down: %v", err)
+	// Ensure clean state by reverting any applied migrations, then re-applying all.
+	for {
+		reverted, err := core.MigrateDown(ctx, pool, migrations.FS)
+		if err != nil {
+			t.Fatalf("initial migrate down: %v", err)
+		}
+		if reverted == "" {
+			break
+		}
 	}
 
 	applied, err := core.MigrateUp(ctx, pool, migrations.FS)
 	if err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
-	if len(applied) != 1 || applied[0] != "000001_initial_schema" {
-		t.Fatalf("expected [000001_initial_schema], got %v", applied)
+	if len(applied) < 2 || applied[0] != "000001_initial_schema" || applied[1] != "000002_auth_schema" {
+		t.Fatalf("expected [000001_initial_schema 000002_auth_schema], got %v", applied)
 	}
 
 	// Second run must be idempotent.
@@ -57,8 +63,8 @@ func TestDatabaseMigrationsConstraintsAndTransactions(t *testing.T) {
 	var userID, tenantID string
 	err = core.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id::text`,
-			"Alice", "alice@example.com",
+			`INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id::text`,
+			"Alice", "alice@example.com", "test-hash",
 		).Scan(&userID); err != nil {
 			return err
 		}
@@ -84,7 +90,7 @@ func TestDatabaseMigrationsConstraintsAndTransactions(t *testing.T) {
 	}()
 
 	// Duplicate email must fail UNIQUE constraint.
-	if _, err := pool.Exec(ctx, `INSERT INTO users (name, email) VALUES ('Bob', 'alice@example.com')`); err == nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO users (name, email, password_hash) VALUES ('Bob', 'alice@example.com', 'test-hash')`); err == nil {
 		t.Error("expected UNIQUE violation for duplicate user email")
 	}
 
@@ -106,7 +112,7 @@ func TestDatabaseMigrationsConstraintsAndTransactions(t *testing.T) {
 	// Verify WithTx rollback on error.
 	sentinel := errors.New("force rollback")
 	err = core.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO users (name, email) VALUES ('RolledBack', 'rollback@example.com')`); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO users (name, email, password_hash) VALUES ('RolledBack', 'rollback@example.com', 'test-hash')`); err != nil {
 			return err
 		}
 		return sentinel

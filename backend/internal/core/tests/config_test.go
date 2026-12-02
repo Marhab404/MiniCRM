@@ -34,6 +34,12 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.DBMaxConns != 10 || cfg.DBMinConns != 2 {
 		t.Errorf("expected default pool 2..10, got %d..%d", cfg.DBMinConns, cfg.DBMaxConns)
 	}
+	if cfg.SessionCookieName != "minicrm_session" || cfg.SessionTTL != 24*time.Hour {
+		t.Errorf("unexpected session config: %q, %v", cfg.SessionCookieName, cfg.SessionTTL)
+	}
+	if cfg.CookieSecure {
+		t.Error("expected CookieSecure false in development by default")
+	}
 }
 
 func TestLoadConfigMissingDatabaseURL(t *testing.T) {

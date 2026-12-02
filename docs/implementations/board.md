@@ -9,3 +9,4 @@ This board records the official status of each implementation.
 | CRM-2 | Infrastructure Setup | Done | [Plan](CRM-2/plan.md) | [Progress](CRM-2/progress.md) |
 | CRM-3 | Database Foundation Setup | Done | [Plan](CRM-3/plan.md) | [Progress](CRM-3/progress.md) |
 | CRM-4 | Shared HeroUI Design System | Done | [Plan](CRM-4/plan.md) | [Progress](CRM-4/progress.md) |
+| CRM-5 | Authentication & Account Management | Done | [Plan](CRM-5/plan.md) | [Progress](CRM-5/progress.md) |

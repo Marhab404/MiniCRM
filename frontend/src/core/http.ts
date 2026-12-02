@@ -7,14 +7,18 @@ export interface HttpRequestOptions {
   headers?: HeadersInit;
 }
 
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 function buildUrl(path: string): string {
   const base = publicConfig.apiBaseUrl.replace(/\/+$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${base}${normalizedPath}`;
 }
 
-export async function httpGet<T>(
+async function request<T>(
+  method: HttpMethod,
   path: string,
+  body?: unknown,
   options: HttpRequestOptions = {},
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? publicConfig.apiTimeoutMs;
@@ -23,14 +27,26 @@ export async function httpGet<T>(
     ? AbortSignal.any([options.signal, timeoutSignal])
     : timeoutSignal;
 
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (method !== "GET") {
+    headers["X-CSRF-Protection"] = "1";
+  }
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
   let response: Response;
   try {
     response = await fetch(buildUrl(path), {
-      method: "GET",
+      method,
+      credentials: "include",
       headers: {
-        Accept: "application/json",
+        ...headers,
         ...options.headers,
       },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
   } catch (error) {
@@ -49,15 +65,15 @@ export async function httpGet<T>(
   }
 
   if (!response.ok) {
-    let body: unknown;
+    let payload: unknown;
     try {
-      body = await response.json();
+      payload = await response.json();
     } catch {
-      body = null;
+      payload = null;
     }
 
-    if (isProblemDetail(body)) {
-      throw new ApiError(body);
+    if (isProblemDetail(payload)) {
+      throw new ApiError(payload);
     }
 
     throw new ApiError({
@@ -68,5 +84,47 @@ export async function httpGet<T>(
     });
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
+}
+
+export function httpGet<T>(
+  path: string,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  return request<T>("GET", path, undefined, options);
+}
+
+export function httpPost<T>(
+  path: string,
+  body?: unknown,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  return request<T>("POST", path, body, options);
+}
+
+export function httpPut<T>(
+  path: string,
+  body?: unknown,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  return request<T>("PUT", path, body, options);
+}
+
+export function httpPatch<T>(
+  path: string,
+  body?: unknown,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  return request<T>("PATCH", path, body, options);
+}
+
+export function httpDelete<T>(
+  path: string,
+  options: HttpRequestOptions = {},
+): Promise<T> {
+  return request<T>("DELETE", path, undefined, options);
 }
