@@ -20,6 +20,12 @@ type Config struct {
 	WriteTimeout      time.Duration
 	IdleTimeout       time.Duration
 	RequestTimeout    time.Duration
+	DatabaseURL       string
+	DBMaxConns        int32
+	DBMinConns        int32
+	DBMaxConnLifetime time.Duration
+	DBMaxConnIdleTime time.Duration
+	DBConnectTimeout  time.Duration
 }
 
 // LoadConfig reads environment variables, applies defaults, and validates values.
@@ -62,6 +68,38 @@ func LoadConfig() (Config, error) {
 		return Config{}, err
 	}
 
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if databaseURL == "" {
+		return Config{}, fmt.Errorf("DATABASE_URL is required")
+	}
+	if !strings.HasPrefix(databaseURL, "postgres://") && !strings.HasPrefix(databaseURL, "postgresql://") {
+		return Config{}, fmt.Errorf("invalid DATABASE_URL: must use postgres:// or postgresql:// scheme")
+	}
+
+	dbMaxConns, err := parseInt32("DB_MAX_CONNS", 10, 1)
+	if err != nil {
+		return Config{}, err
+	}
+	dbMinConns, err := parseInt32("DB_MIN_CONNS", 2, 0)
+	if err != nil {
+		return Config{}, err
+	}
+	if dbMinConns > dbMaxConns {
+		return Config{}, fmt.Errorf("DB_MIN_CONNS (%d) cannot exceed DB_MAX_CONNS (%d)", dbMinConns, dbMaxConns)
+	}
+	dbMaxConnLifetime, err := parsePositiveDuration("DB_MAX_CONN_LIFETIME", "30m")
+	if err != nil {
+		return Config{}, err
+	}
+	dbMaxConnIdleTime, err := parsePositiveDuration("DB_MAX_CONN_IDLE_TIME", "5m")
+	if err != nil {
+		return Config{}, err
+	}
+	dbConnectTimeout, err := parsePositiveDuration("DB_CONNECT_TIMEOUT", "5s")
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		Port:              port,
 		Environment:       environment,
@@ -72,6 +110,12 @@ func LoadConfig() (Config, error) {
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		RequestTimeout:    requestTimeout,
+		DatabaseURL:       databaseURL,
+		DBMaxConns:        dbMaxConns,
+		DBMinConns:        dbMinConns,
+		DBMaxConnLifetime: dbMaxConnLifetime,
+		DBMaxConnIdleTime: dbMaxConnIdleTime,
+		DBConnectTimeout:  dbConnectTimeout,
 	}, nil
 }
 
@@ -116,4 +160,16 @@ func parsePositiveDuration(key, fallback string) (time.Duration, error) {
 		return 0, fmt.Errorf("invalid %s %q: must be a positive duration", key, raw)
 	}
 	return d, nil
+}
+
+func parseInt32(key string, fallback int32, minVal int32) (int32, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback, nil
+	}
+	v, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || int32(v) < minVal {
+		return 0, fmt.Errorf("invalid %s %q: must be an integer >= %d", key, raw, minVal)
+	}
+	return int32(v), nil
 }

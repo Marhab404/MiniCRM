@@ -22,7 +22,17 @@ func main() {
 	}
 
 	logger := core.NewLogger(cfg.LogLevel)
-	router := app.NewRouter(cfg, logger)
+
+	startupCtx, cancelStartup := context.WithTimeout(context.Background(), cfg.DBConnectTimeout)
+	pool, err := core.NewPool(startupCtx, cfg)
+	cancelStartup()
+	if err != nil {
+		logger.Error("failed to connect to database", "error", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	router := app.NewRouter(cfg, logger, pool)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

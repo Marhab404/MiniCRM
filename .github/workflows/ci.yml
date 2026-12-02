@@ -10,6 +10,20 @@ jobs:
   backend:
     name: Go Backend
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: minicrm
+          POSTGRES_PASSWORD: minicrm
+          POSTGRES_DB: minicrm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U minicrm -d minicrm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -30,10 +44,12 @@ jobs:
           go mod verify
 
       - name: Run tests with race detector and coverage
+        env:
+          DATABASE_URL: postgres://minicrm:minicrm@127.0.0.1:5432/minicrm?sslmode=disable
         run: go test -race -coverprofile=coverage.out ./...
 
-      - name: Build API binary
-        run: go build ./cmd/api
+      - name: Build API and migrate binaries
+        run: go build ./cmd/api ./cmd/migrate
 
   frontend:
     name: Next.js Frontend
@@ -76,6 +92,20 @@ jobs:
     name: Full-Stack Health E2E
     runs-on: ubuntu-latest
     needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: minicrm
+          POSTGRES_PASSWORD: minicrm
+          POSTGRES_DB: minicrm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U minicrm -d minicrm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -107,8 +137,11 @@ jobs:
         run: pnpm build
 
       - name: Start Go backend and run Playwright E2E
+        env:
+          DATABASE_URL: postgres://minicrm:minicrm@127.0.0.1:5432/minicrm?sslmode=disable
         run: |
           cd backend
+          go run ./cmd/migrate up
           ALLOWED_ORIGINS="http://127.0.0.1:3000,http://localhost:3000" PORT=8080 go run ./cmd/api &
           BACKEND_PID=$!
           trap "kill $BACKEND_PID" EXIT
