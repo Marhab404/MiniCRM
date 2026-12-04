@@ -25,6 +25,10 @@ const (
 	PermMembersUpdateRole Permission = "members:update_role"
 	PermMembersRemove     Permission = "members:remove"
 	PermAuditRead         Permission = "audit:read"
+	PermCompaniesRead     Permission = "companies:read"
+	PermCompaniesCreate   Permission = "companies:create"
+	PermCompaniesUpdate   Permission = "companies:update"
+	PermCompaniesDelete   Permission = "companies:delete"
 )
 
 var rolePermissions = map[Role]map[Permission]bool{
@@ -36,14 +40,23 @@ var rolePermissions = map[Role]map[Permission]bool{
 		PermMembersUpdateRole: true,
 		PermMembersRemove:     true,
 		PermAuditRead:         true,
+		PermCompaniesRead:     true,
+		PermCompaniesCreate:   true,
+		PermCompaniesUpdate:   true,
+		PermCompaniesDelete:   true,
 	},
 	RoleManager: {
-		PermWorkspaceRead: true,
-		PermMembersRead:   true,
-		PermAuditRead:     true,
+		PermWorkspaceRead:   true,
+		PermMembersRead:     true,
+		PermAuditRead:       true,
+		PermCompaniesRead:   true,
+		PermCompaniesCreate: true,
+		PermCompaniesUpdate: true,
+		PermCompaniesDelete: true,
 	},
 	RoleMember: {
 		PermWorkspaceRead: true,
+		PermCompaniesRead: true,
 	},
 }
 
