@@ -8,6 +8,7 @@ import (
 	healthmod "github.com/Marhab404/MiniCRM/backend/internal/modules/health"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/auth"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/health"
+	"github.com/Marhab404/MiniCRM/backend/internal/plugs/memberships"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/workspaces"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -17,7 +18,8 @@ func NewRouter(cfg core.Config, logger *slog.Logger, pool *pgxpool.Pool) http.Ha
 	mux := http.NewServeMux()
 	health.Register(mux, cfg.Environment, pool)
 	requireAuth := auth.Register(mux, cfg, logger, pool)
-	workspaces.Register(mux, cfg, logger, pool, requireAuth)
+	requireTenant := workspaces.Register(mux, cfg, logger, pool, requireAuth)
+	memberships.Register(mux, logger, pool, requireAuth, requireTenant)
 	return Chain(mux, cfg, logger)
 }
 
