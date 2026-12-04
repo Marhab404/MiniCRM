@@ -29,10 +29,10 @@ func (coreTokenIssuer) Issue() (string, string, error) {
 	return raw, core.HashToken(raw), nil
 }
 
-// Register wires PostgreSQL auth dependencies and mounts authentication and account routes.
-func Register(mux *http.ServeMux, cfg core.Config, logger *slog.Logger, pool *pgxpool.Pool) {
+// Register wires PostgreSQL auth dependencies, mounts routes, and returns RequireAuth middleware.
+func Register(mux *http.ServeMux, cfg core.Config, logger *slog.Logger, pool *pgxpool.Pool) func(http.HandlerFunc) http.HandlerFunc {
 	repo := NewRepository(pool)
-	RegisterWithPorts(mux, cfg, logger, repo, repo)
+	return RegisterWithPorts(mux, cfg, logger, repo, repo)
 }
 
 // RegisterWithPorts mounts authentication and account routes using explicit ReadPort and WritePort.
@@ -42,12 +42,12 @@ func RegisterWithPorts(
 	logger *slog.Logger,
 	reads authmod.ReadPort,
 	writes authmod.WritePort,
-) {
+) func(http.HandlerFunc) http.HandlerFunc {
 	commands := authmod.NewCommands(reads, writes, argonHasher{}, coreTokenIssuer{}, cfg.SessionTTL)
 	queries := authmod.NewQueries(reads)
 	limiter := core.NewRateLimiter(cfg.AuthRateLimit, cfg.AuthRateWindow)
 
-	handler := NewHandler(commands, queries, limiter, logger, cfg.SessionCookieName, cfg.CookieSecure)
+	handler := NewHandler(commands, queries, limiter, logger, cfg.SessionCookieName, cfg.TenantCookieName, cfg.CookieSecure)
 
 	mux.HandleFunc("POST /api/v1/auth/register", handler.Register)
 	mux.HandleFunc("POST /api/v1/auth/login", handler.Login)
@@ -55,4 +55,6 @@ func RegisterWithPorts(
 	mux.HandleFunc("GET /api/v1/auth/me", handler.RequireAuth(handler.Me))
 	mux.HandleFunc("PATCH /api/v1/account/profile", handler.RequireAuth(handler.UpdateProfile))
 	mux.HandleFunc("PUT /api/v1/account/password", handler.RequireAuth(handler.ChangePassword))
+
+	return handler.RequireAuth
 }

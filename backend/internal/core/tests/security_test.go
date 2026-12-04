@@ -111,3 +111,17 @@ func TestRateLimiter(t *testing.T) {
 		t.Error("request after window expires should be allowed")
 	}
 }
+
+func TestTenantContext(t *testing.T) {
+	if _, ok := core.TenantFromContext(t.Context()); ok {
+		t.Error("expected no tenant context on fresh context")
+	}
+	ctx := core.WithTenantContext(t.Context(), core.TenantContext{
+		TenantID: "tenant-1",
+		Role:     "ADMIN",
+	})
+	tc, ok := core.TenantFromContext(ctx)
+	if !ok || tc.TenantID != "tenant-1" || tc.Role != "ADMIN" {
+		t.Fatalf("unexpected tenant context: %+v ok=%v", tc, ok)
+	}
+}

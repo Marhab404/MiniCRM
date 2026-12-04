@@ -44,6 +44,25 @@ func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 	return p, ok && p.UserID != ""
 }
 
+// TenantContext identifies the validated active workspace and role for the current request.
+type TenantContext struct {
+	TenantID string
+	Role     string
+}
+
+const tenantContextKey contextKey = "tenant_context"
+
+// WithTenantContext attaches a validated TenantContext to ctx.
+func WithTenantContext(ctx context.Context, tc TenantContext) context.Context {
+	return context.WithValue(ctx, tenantContextKey, tc)
+}
+
+// TenantFromContext extracts the validated TenantContext from ctx.
+func TenantFromContext(ctx context.Context) (TenantContext, bool) {
+	tc, ok := ctx.Value(tenantContextKey).(TenantContext)
+	return tc, ok && tc.TenantID != ""
+}
+
 // IsOriginAllowed checks whether origin matches an entry in the configured allowlist.
 func IsOriginAllowed(origin string, allowed []string) bool {
 	if origin == "" {

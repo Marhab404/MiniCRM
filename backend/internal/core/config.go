@@ -27,6 +27,7 @@ type Config struct {
 	DBMaxConnIdleTime time.Duration
 	DBConnectTimeout  time.Duration
 	SessionCookieName string
+	TenantCookieName  string
 	SessionTTL        time.Duration
 	CookieSecure      bool
 	AuthRateLimit     int
@@ -106,6 +107,7 @@ func LoadConfig() (Config, error) {
 	}
 
 	sessionCookieName := envOrDefault("SESSION_COOKIE_NAME", "minicrm_session")
+	tenantCookieName := envOrDefault("TENANT_COOKIE_NAME", "minicrm_tenant")
 	sessionTTL, err := parsePositiveDuration("SESSION_TTL", "24h")
 	if err != nil {
 		return Config{}, err
@@ -140,6 +142,7 @@ func LoadConfig() (Config, error) {
 		DBMaxConnIdleTime: dbMaxConnIdleTime,
 		DBConnectTimeout:  dbConnectTimeout,
 		SessionCookieName: sessionCookieName,
+		TenantCookieName:  tenantCookieName,
 		SessionTTL:        sessionTTL,
 		CookieSecure:      cookieSecure,
 		AuthRateLimit:     int(authRateLimit),
