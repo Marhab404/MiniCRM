@@ -29,6 +29,10 @@ const (
 	PermCompaniesCreate   Permission = "companies:create"
 	PermCompaniesUpdate   Permission = "companies:update"
 	PermCompaniesDelete   Permission = "companies:delete"
+	PermContactsRead      Permission = "contacts:read"
+	PermContactsCreate    Permission = "contacts:create"
+	PermContactsUpdate    Permission = "contacts:update"
+	PermContactsDelete    Permission = "contacts:delete"
 )
 
 var rolePermissions = map[Role]map[Permission]bool{
@@ -44,6 +48,10 @@ var rolePermissions = map[Role]map[Permission]bool{
 		PermCompaniesCreate:   true,
 		PermCompaniesUpdate:   true,
 		PermCompaniesDelete:   true,
+		PermContactsRead:      true,
+		PermContactsCreate:    true,
+		PermContactsUpdate:    true,
+		PermContactsDelete:    true,
 	},
 	RoleManager: {
 		PermWorkspaceRead:   true,
@@ -53,10 +61,15 @@ var rolePermissions = map[Role]map[Permission]bool{
 		PermCompaniesCreate: true,
 		PermCompaniesUpdate: true,
 		PermCompaniesDelete: true,
+		PermContactsRead:    true,
+		PermContactsCreate:  true,
+		PermContactsUpdate:  true,
+		PermContactsDelete:  true,
 	},
 	RoleMember: {
 		PermWorkspaceRead: true,
 		PermCompaniesRead: true,
+		PermContactsRead:  true,
 	},
 }
 
