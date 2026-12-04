@@ -18,6 +18,7 @@ type Handler struct {
 	commands         *wsmod.Commands
 	queries          *wsmod.Queries
 	logger           *slog.Logger
+	audit            core.AuditRecorder
 	tenantCookieName string
 	sessionTTL       time.Duration
 	cookieSecure     bool
@@ -28,6 +29,7 @@ func NewHandler(
 	commands *wsmod.Commands,
 	queries *wsmod.Queries,
 	logger *slog.Logger,
+	audit core.AuditRecorder,
 	tenantCookieName string,
 	sessionTTL time.Duration,
 	cookieSecure bool,
@@ -36,6 +38,7 @@ func NewHandler(
 		commands:         commands,
 		queries:          queries,
 		logger:           logger,
+		audit:            audit,
 		tenantCookieName: tenantCookieName,
 		sessionTTL:       sessionTTL,
 		cookieSecure:     cookieSecure,
@@ -71,12 +74,14 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	var input wsmod.CreateWorkspaceInput
 	if err := core.DecodeJSON(w, r, maxWorkspaceBodyBytes, &input); err != nil {
+		h.recordWorkspaceAudit(r, "", principal.UserID, "", "", "workspace.create", core.AuditStatusFailure, "BAD_REQUEST")
 		h.writeBadRequest(w, r, "Invalid JSON request payload.")
 		return
 	}
 
 	ws, err := h.commands.CreateWorkspace(r.Context(), principal.UserID, input)
 	if err != nil {
+		h.recordWorkspaceAudit(r, "", principal.UserID, "", "", "workspace.create", core.AuditStatusFailure, workspaceErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -95,12 +100,18 @@ func (h *Handler) Switch(w http.ResponseWriter, r *http.Request) {
 
 	var input wsmod.SwitchWorkspaceInput
 	if err := core.DecodeJSON(w, r, maxWorkspaceBodyBytes, &input); err != nil {
+		h.recordWorkspaceAudit(r, "", principal.UserID, "", "", "workspace.switch", core.AuditStatusFailure, "BAD_REQUEST")
 		h.writeBadRequest(w, r, "Invalid JSON request payload.")
 		return
 	}
 
 	ws, err := h.commands.SwitchWorkspace(r.Context(), principal.UserID, input)
 	if err != nil {
+		status := core.AuditStatusFailure
+		if errors.Is(err, wsmod.ErrForbidden) {
+			status = core.AuditStatusDenied
+		}
+		h.recordWorkspaceAudit(r, input.TenantID, principal.UserID, "", input.TenantID, "workspace.switch", status, workspaceErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -146,6 +157,7 @@ func (h *Handler) UpdateCurrent(w http.ResponseWriter, r *http.Request) {
 
 	var input wsmod.UpdateWorkspaceInput
 	if err := core.DecodeJSON(w, r, maxWorkspaceBodyBytes, &input); err != nil {
+		h.recordWorkspaceAudit(r, tenantCtx.TenantID, principal.UserID, tenantCtx.Role, tenantCtx.TenantID, "workspace.update", core.AuditStatusFailure, "BAD_REQUEST")
 		h.writeBadRequest(w, r, "Invalid JSON request payload.")
 		return
 	}
@@ -158,6 +170,11 @@ func (h *Handler) UpdateCurrent(w http.ResponseWriter, r *http.Request) {
 		input,
 	)
 	if err != nil {
+		status := core.AuditStatusFailure
+		if errors.Is(err, wsmod.ErrForbidden) {
+			status = core.AuditStatusDenied
+		}
+		h.recordWorkspaceAudit(r, tenantCtx.TenantID, principal.UserID, tenantCtx.Role, tenantCtx.TenantID, "workspace.update", status, workspaceErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -190,6 +207,7 @@ func (h *Handler) RequireTenant(next http.HandlerFunc) http.HandlerFunc {
 		if err != nil {
 			if errors.Is(err, wsmod.ErrForbidden) {
 				h.clearTenantCookie(w)
+				h.recordWorkspaceAudit(r, tenantID, principal.UserID, "", tenantID, "workspace.access", core.AuditStatusDenied, "FORBIDDEN")
 			}
 			h.writeError(w, r, err)
 			return
@@ -320,5 +338,44 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, err error) 
 			Detail:   "An unexpected error occurred.",
 			Instance: r.URL.Path,
 		})
+	}
+}
+
+func (h *Handler) recordWorkspaceAudit(
+	r *http.Request,
+	tenantID string,
+	userID string,
+	roleID string,
+	resourceID string,
+	action string,
+	status core.AuditStatus,
+	errorCode string,
+) {
+	core.RecordAuditStandalone(r.Context(), h.audit, core.ActivityEvent{
+		TenantID:     core.OptUUID(tenantID),
+		UserID:       core.OptUUID(userID),
+		RoleID:       core.OptString(roleID),
+		ResourceID:   core.OptUUID(resourceID),
+		ResourceType: "workspace",
+		Action:       action,
+		Status:       status,
+		ErrorCode:    core.OptString(errorCode),
+		DurationMS:   core.DurationSinceStart(r.Context()),
+	})
+}
+
+func workspaceErrorCode(err error) string {
+	var valErrs *wsmod.ValidationErrors
+	switch {
+	case errors.As(err, &valErrs):
+		return "VALIDATION_ERROR"
+	case errors.Is(err, wsmod.ErrSlugTaken):
+		return "SLUG_TAKEN"
+	case errors.Is(err, wsmod.ErrForbidden):
+		return "FORBIDDEN"
+	case errors.Is(err, wsmod.ErrNotFound):
+		return "NOT_FOUND"
+	default:
+		return "INTERNAL_ERROR"
 	}
 }

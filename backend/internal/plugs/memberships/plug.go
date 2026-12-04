@@ -16,9 +16,10 @@ func Register(
 	pool *pgxpool.Pool,
 	requireAuth func(http.HandlerFunc) http.HandlerFunc,
 	requireTenant func(http.HandlerFunc) http.HandlerFunc,
+	audit core.AuditRecorder,
 ) {
-	repo := NewRepository(pool)
-	RegisterWithPorts(mux, logger, repo, repo, requireAuth, requireTenant)
+	repo := NewRepository(pool, audit)
+	RegisterWithPorts(mux, logger, repo, repo, requireAuth, requireTenant, audit)
 }
 
 // RegisterWithPorts mounts membership routes using explicit ReadPort and WritePort.
@@ -29,25 +30,26 @@ func RegisterWithPorts(
 	writes memmod.WritePort,
 	requireAuth func(http.HandlerFunc) http.HandlerFunc,
 	requireTenant func(http.HandlerFunc) http.HandlerFunc,
+	audit core.AuditRecorder,
 ) {
 	commands := memmod.NewCommands(writes)
 	queries := memmod.NewQueries(reads)
-	handler := NewHandler(commands, queries, logger)
+	handler := NewHandler(commands, queries, logger, audit)
 
 	mux.HandleFunc(
 		"GET /api/v1/workspaces/current/members",
-		requireAuth(requireTenant(core.RequirePermission(core.PermMembersRead)(handler.List))),
+		requireAuth(requireTenant(core.RequirePermissionWithAudit(core.PermMembersRead, audit, "membership", "membership.list")(handler.List))),
 	)
 	mux.HandleFunc(
 		"POST /api/v1/workspaces/current/members",
-		requireAuth(requireTenant(core.RequirePermission(core.PermMembersAdd)(handler.Add))),
+		requireAuth(requireTenant(core.RequirePermissionWithAudit(core.PermMembersAdd, audit, "membership", "membership.add")(handler.Add))),
 	)
 	mux.HandleFunc(
 		"PATCH /api/v1/workspaces/current/members/{userId}",
-		requireAuth(requireTenant(core.RequirePermission(core.PermMembersUpdateRole)(handler.UpdateRole))),
+		requireAuth(requireTenant(core.RequirePermissionWithAudit(core.PermMembersUpdateRole, audit, "membership", "membership.role.update")(handler.UpdateRole))),
 	)
 	mux.HandleFunc(
 		"DELETE /api/v1/workspaces/current/members/{userId}",
-		requireAuth(requireTenant(core.RequirePermission(core.PermMembersRemove)(handler.Remove))),
+		requireAuth(requireTenant(core.RequirePermissionWithAudit(core.PermMembersRemove, audit, "membership", "membership.remove")(handler.Remove))),
 	)
 }

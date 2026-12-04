@@ -112,7 +112,7 @@ func testWorkspaceServer(store *stubStore) http.Handler {
 			next(w, r.WithContext(ctx))
 		}
 	}
-	workspaces.RegisterWithPorts(mux, cfg, logger, store, store, requireAuth)
+	workspaces.RegisterWithPorts(mux, cfg, logger, store, store, requireAuth, nil)
 	return app.Chain(mux, cfg, logger)
 }
 

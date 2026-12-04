@@ -14,12 +14,13 @@ import (
 
 // Repository implements auth ReadPort and WritePort over PostgreSQL.
 type Repository struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	audit core.AuditRecorder
 }
 
 // NewRepository constructs a PostgreSQL auth repository.
-func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+func NewRepository(pool *pgxpool.Pool, audit core.AuditRecorder) *Repository {
+	return &Repository{pool: pool, audit: audit}
 }
 
 func (r *Repository) GetUserByEmail(ctx context.Context, email string) (authmod.UserRecord, error) {
@@ -90,11 +91,21 @@ func (r *Repository) CreateUserWithSession(
 			return err
 		}
 
-		_, err = tx.Exec(ctx, `
+		if _, err := tx.Exec(ctx, `
 			INSERT INTO sessions (id, user_id, expires_at)
 			VALUES ($1, $2, $3)
-		`, sessionID, user.ID, expiresAt)
-		return err
+		`, sessionID, user.ID, expiresAt); err != nil {
+			return err
+		}
+
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			UserID:       core.OptUUID(user.ID),
+			ResourceID:   core.OptString(user.ID),
+			ResourceType: "auth",
+			Action:       "auth.register",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
 	if err != nil {
 		return authmod.User{}, err
@@ -103,16 +114,47 @@ func (r *Repository) CreateUserWithSession(
 }
 
 func (r *Repository) CreateSession(ctx context.Context, userID, sessionID string, expiresAt time.Time) error {
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO sessions (id, user_id, expires_at)
-		VALUES ($1, $2, $3)
-	`, sessionID, userID, expiresAt)
-	return err
+	return core.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO sessions (id, user_id, expires_at)
+			VALUES ($1, $2, $3)
+		`, sessionID, userID, expiresAt); err != nil {
+			return err
+		}
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			UserID:       core.OptUUID(userID),
+			ResourceID:   core.OptString(userID),
+			ResourceType: "auth",
+			Action:       "auth.login",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
+	})
 }
 
 func (r *Repository) DeleteSession(ctx context.Context, sessionID string) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM sessions WHERE id = $1`, sessionID)
-	return err
+	return core.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		var userID string
+		err := tx.QueryRow(ctx, `
+			DELETE FROM sessions
+			WHERE id = $1
+			RETURNING user_id::text
+		`, sessionID).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			UserID:       core.OptUUID(userID),
+			ResourceID:   core.OptString(userID),
+			ResourceType: "auth",
+			Action:       "auth.logout",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
+	})
 }
 
 func (r *Repository) DeleteOtherSessions(ctx context.Context, userID, keepSessionID string) error {
@@ -125,15 +167,28 @@ func (r *Repository) DeleteOtherSessions(ctx context.Context, userID, keepSessio
 
 func (r *Repository) UpdateUserName(ctx context.Context, userID, name string) (authmod.User, error) {
 	var user authmod.User
-	err := r.pool.QueryRow(ctx, `
-		UPDATE users
-		SET name = $2, updated_at = CURRENT_TIMESTAMP
-		WHERE id = $1
-		RETURNING id::text, name, email, created_at, updated_at
-	`, userID, name).Scan(&user.ID, &user.Name, &user.Email, &user.CreatedAt, &user.UpdatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return authmod.User{}, authmod.ErrNotFound
-	}
+	err := core.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			UPDATE users
+			SET name = $2, updated_at = CURRENT_TIMESTAMP
+			WHERE id = $1
+			RETURNING id::text, name, email, created_at, updated_at
+		`, userID, name).Scan(&user.ID, &user.Name, &user.Email, &user.CreatedAt, &user.UpdatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return authmod.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			UserID:       core.OptUUID(user.ID),
+			ResourceID:   core.OptString(user.ID),
+			ResourceType: "account",
+			Action:       "account.profile.update",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
+	})
 	if err != nil {
 		return authmod.User{}, err
 	}
@@ -164,10 +219,20 @@ func (r *Repository) UpdateUserPassword(
 			}
 		}
 
-		_, err = tx.Exec(ctx, `
+		if _, err := tx.Exec(ctx, `
 			INSERT INTO sessions (id, user_id, expires_at)
 			VALUES ($1, $2, $3)
-		`, newSessionID, userID, expiresAt)
-		return err
+		`, newSessionID, userID, expiresAt); err != nil {
+			return err
+		}
+
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			UserID:       core.OptUUID(userID),
+			ResourceID:   core.OptString(userID),
+			ResourceType: "account",
+			Action:       "account.password.change",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
 }

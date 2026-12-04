@@ -13,12 +13,13 @@ import (
 
 // Repository implements workspaces ReadPort and WritePort over PostgreSQL.
 type Repository struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	audit core.AuditRecorder
 }
 
 // NewRepository constructs a PostgreSQL workspaces repository.
-func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+func NewRepository(pool *pgxpool.Pool, audit core.AuditRecorder) *Repository {
+	return &Repository{pool: pool, audit: audit}
 }
 
 func (r *Repository) ListUserWorkspaces(ctx context.Context, userID string) ([]wsmod.Workspace, error) {
@@ -102,7 +103,16 @@ func (r *Repository) CreateWorkspaceWithAdmin(ctx context.Context, userID, name,
 			return err
 		}
 		ws.Role = wsmod.RoleAdmin
-		return nil
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			TenantID:     core.OptUUID(ws.ID),
+			UserID:       core.OptUUID(userID),
+			RoleID:       core.OptString(string(wsmod.RoleAdmin)),
+			ResourceID:   core.OptString(ws.ID),
+			ResourceType: "workspace",
+			Action:       "workspace.create",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
 	if err != nil {
 		return wsmod.Workspace{}, err
@@ -112,20 +122,35 @@ func (r *Repository) CreateWorkspaceWithAdmin(ctx context.Context, userID, name,
 
 func (r *Repository) UpdateWorkspace(ctx context.Context, tenantID, userID, name, slug string) (wsmod.Workspace, error) {
 	var ws wsmod.Workspace
-	err := r.pool.QueryRow(ctx, `
-		UPDATE tenants t
-		SET name = $3, slug = $4
-		FROM memberships m
-		WHERE t.id = $1 AND m.tenant_id = t.id AND m.user_id = $2
-		RETURNING t.id::text, t.name, t.slug, m.role, t.created_at
-	`, tenantID, userID, name, slug).Scan(&ws.ID, &ws.Name, &ws.Slug, &ws.Role, &ws.CreatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return wsmod.Workspace{}, wsmod.ErrNotFound
-	}
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-		return wsmod.Workspace{}, wsmod.ErrSlugTaken
-	}
+	err := core.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			UPDATE tenants t
+			SET name = $3, slug = $4
+			FROM memberships m
+			WHERE t.id = $1 AND m.tenant_id = t.id AND m.user_id = $2
+			RETURNING t.id::text, t.name, t.slug, m.role, t.created_at
+		`, tenantID, userID, name, slug).Scan(&ws.ID, &ws.Name, &ws.Slug, &ws.Role, &ws.CreatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return wsmod.ErrNotFound
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return wsmod.ErrSlugTaken
+		}
+		if err != nil {
+			return err
+		}
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			TenantID:     core.OptUUID(ws.ID),
+			UserID:       core.OptUUID(userID),
+			RoleID:       core.OptString(string(ws.Role)),
+			ResourceID:   core.OptString(ws.ID),
+			ResourceType: "workspace",
+			Action:       "workspace.update",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
+	})
 	if err != nil {
 		return wsmod.Workspace{}, err
 	}

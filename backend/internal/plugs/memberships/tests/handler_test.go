@@ -139,7 +139,7 @@ func testMembershipServer(store *stubStore) http.Handler {
 		}
 	}
 
-	memberships.RegisterWithPorts(mux, logger, store, store, requireAuth, requireTenant)
+	memberships.RegisterWithPorts(mux, logger, store, store, requireAuth, requireTenant, nil)
 	return app.Chain(mux, cfg, logger)
 }
 
