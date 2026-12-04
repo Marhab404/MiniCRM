@@ -129,7 +129,7 @@ func testAuthServer(rateLimit int) http.Handler {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	mux := http.NewServeMux()
 	repo := newStubRepo()
-	auth.RegisterWithPorts(mux, cfg, logger, repo, repo)
+	auth.RegisterWithPorts(mux, cfg, logger, repo, repo, nil)
 	return app.Chain(mux, cfg, logger)
 }
 

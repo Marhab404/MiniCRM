@@ -24,6 +24,7 @@ const (
 	PermMembersAdd        Permission = "members:add"
 	PermMembersUpdateRole Permission = "members:update_role"
 	PermMembersRemove     Permission = "members:remove"
+	PermAuditRead         Permission = "audit:read"
 )
 
 var rolePermissions = map[Role]map[Permission]bool{
@@ -34,10 +35,12 @@ var rolePermissions = map[Role]map[Permission]bool{
 		PermMembersAdd:        true,
 		PermMembersUpdateRole: true,
 		PermMembersRemove:     true,
+		PermAuditRead:         true,
 	},
 	RoleManager: {
 		PermWorkspaceRead: true,
 		PermMembersRead:   true,
+		PermAuditRead:     true,
 	},
 	RoleMember: {
 		PermWorkspaceRead: true,
@@ -61,6 +64,16 @@ func HasPermission(role Role, perm Permission) bool {
 
 // RequirePermission enforces that the active tenant role in context grants perm.
 func RequirePermission(perm Permission) func(http.HandlerFunc) http.HandlerFunc {
+	return RequirePermissionWithAudit(perm, nil, "", "")
+}
+
+// RequirePermissionWithAudit enforces perm and records a DENIED audit event on RBAC rejection.
+func RequirePermissionWithAudit(
+	perm Permission,
+	recorder AuditRecorder,
+	resourceType string,
+	action string,
+) func(http.HandlerFunc) http.HandlerFunc {
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			tenantCtx, ok := TenantFromContext(r.Context())
@@ -76,6 +89,19 @@ func RequirePermission(perm Permission) func(http.HandlerFunc) http.HandlerFunc 
 			}
 
 			if !HasPermission(Role(tenantCtx.Role), perm) {
+				principal, _ := PrincipalFromContext(r.Context())
+				if resourceType != "" && action != "" {
+					RecordAuditStandalone(r.Context(), recorder, ActivityEvent{
+						TenantID:     OptUUID(tenantCtx.TenantID),
+						UserID:       OptUUID(principal.UserID),
+						RoleID:       OptString(tenantCtx.Role),
+						ResourceType: resourceType,
+						Action:       action,
+						Status:       AuditStatusDenied,
+						ErrorCode:    OptString("FORBIDDEN"),
+						DurationMS:   DurationSinceStart(r.Context()),
+					})
+				}
 				_ = WriteProblem(w, ProblemDetail{
 					Type:     "about:blank",
 					Title:    "Forbidden",

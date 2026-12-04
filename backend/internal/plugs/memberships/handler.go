@@ -16,14 +16,16 @@ type Handler struct {
 	commands *memmod.Commands
 	queries  *memmod.Queries
 	logger   *slog.Logger
+	audit    core.AuditRecorder
 }
 
 // NewHandler constructs a memberships HTTP handler.
-func NewHandler(commands *memmod.Commands, queries *memmod.Queries, logger *slog.Logger) *Handler {
+func NewHandler(commands *memmod.Commands, queries *memmod.Queries, logger *slog.Logger, audit core.AuditRecorder) *Handler {
 	return &Handler{
 		commands: commands,
 		queries:  queries,
 		logger:   logger,
+		audit:    audit,
 	}
 }
 
@@ -54,12 +56,14 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 
 	var input memmod.AddMemberInput
 	if err := core.DecodeJSON(w, r, maxMembershipBodyBytes, &input); err != nil {
+		h.recordMembershipAudit(r, tenantCtx, "", "membership.add", core.AuditStatusFailure, "BAD_REQUEST")
 		h.writeBadRequest(w, r, "Invalid JSON request payload.")
 		return
 	}
 
 	member, err := h.commands.AddMember(r.Context(), tenantCtx.TenantID, memmod.Role(tenantCtx.Role), input)
 	if err != nil {
+		h.recordMembershipAudit(r, tenantCtx, "", "membership.add", membershipAuditStatus(err), membershipErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -74,8 +78,10 @@ func (h *Handler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	targetUserID := r.PathValue("userId")
 	var input memmod.UpdateMemberRoleInput
 	if err := core.DecodeJSON(w, r, maxMembershipBodyBytes, &input); err != nil {
+		h.recordMembershipAudit(r, tenantCtx, targetUserID, "membership.role.update", core.AuditStatusFailure, "BAD_REQUEST")
 		h.writeBadRequest(w, r, "Invalid JSON request payload.")
 		return
 	}
@@ -83,11 +89,12 @@ func (h *Handler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 	member, err := h.commands.UpdateMemberRole(
 		r.Context(),
 		tenantCtx.TenantID,
-		r.PathValue("userId"),
+		targetUserID,
 		memmod.Role(tenantCtx.Role),
 		input,
 	)
 	if err != nil {
+		h.recordMembershipAudit(r, tenantCtx, targetUserID, "membership.role.update", membershipAuditStatus(err), membershipErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -102,12 +109,14 @@ func (h *Handler) Remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	targetUserID := r.PathValue("userId")
 	if err := h.commands.RemoveMember(
 		r.Context(),
 		tenantCtx.TenantID,
-		r.PathValue("userId"),
+		targetUserID,
 		memmod.Role(tenantCtx.Role),
 	); err != nil {
+		h.recordMembershipAudit(r, tenantCtx, targetUserID, "membership.remove", membershipAuditStatus(err), membershipErrorCode(err))
 		h.writeError(w, r, err)
 		return
 	}
@@ -225,5 +234,54 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, err error) 
 			Detail:   "An unexpected error occurred.",
 			Instance: r.URL.Path,
 		})
+	}
+}
+
+func (h *Handler) recordMembershipAudit(
+	r *http.Request,
+	tenantCtx core.TenantContext,
+	resourceID string,
+	action string,
+	status core.AuditStatus,
+	errorCode string,
+) {
+	principal, _ := core.PrincipalFromContext(r.Context())
+	core.RecordAuditStandalone(r.Context(), h.audit, core.ActivityEvent{
+		TenantID:     core.OptUUID(tenantCtx.TenantID),
+		UserID:       core.OptUUID(principal.UserID),
+		RoleID:       core.OptString(tenantCtx.Role),
+		ResourceID:   core.OptUUID(resourceID),
+		ResourceType: "membership",
+		Action:       action,
+		Status:       status,
+		ErrorCode:    core.OptString(errorCode),
+		DurationMS:   core.DurationSinceStart(r.Context()),
+	})
+}
+
+func membershipAuditStatus(err error) core.AuditStatus {
+	if errors.Is(err, memmod.ErrForbidden) {
+		return core.AuditStatusDenied
+	}
+	return core.AuditStatusFailure
+}
+
+func membershipErrorCode(err error) string {
+	var valErrs *memmod.ValidationErrors
+	switch {
+	case errors.As(err, &valErrs):
+		return "VALIDATION_ERROR"
+	case errors.Is(err, memmod.ErrForbidden):
+		return "FORBIDDEN"
+	case errors.Is(err, memmod.ErrUserNotFound):
+		return "USER_NOT_FOUND"
+	case errors.Is(err, memmod.ErrNotFound):
+		return "NOT_FOUND"
+	case errors.Is(err, memmod.ErrAlreadyMember):
+		return "ALREADY_MEMBER"
+	case errors.Is(err, memmod.ErrLastAdmin):
+		return "LAST_ADMIN"
+	default:
+		return "INTERNAL_ERROR"
 	}
 }

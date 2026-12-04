@@ -16,6 +16,7 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 		core.PermMembersAdd,
 		core.PermMembersUpdateRole,
 		core.PermMembersRemove,
+		core.PermAuditRead,
 	}
 
 	cases := []struct {
@@ -31,6 +32,7 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermMembersAdd:        true,
 				core.PermMembersUpdateRole: true,
 				core.PermMembersRemove:     true,
+				core.PermAuditRead:         true,
 			},
 		},
 		{
@@ -42,6 +44,7 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermMembersAdd:        false,
 				core.PermMembersUpdateRole: false,
 				core.PermMembersRemove:     false,
+				core.PermAuditRead:         true,
 			},
 		},
 		{
@@ -53,6 +56,7 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermMembersAdd:        false,
 				core.PermMembersUpdateRole: false,
 				core.PermMembersRemove:     false,
+				core.PermAuditRead:         false,
 			},
 		},
 		{

@@ -12,3 +12,4 @@ This board records the official status of each implementation.
 | CRM-5 | Authentication & Account Management | Done | [Plan](CRM-5/plan.md) | [Progress](CRM-5/progress.md) |
 | CRM-6 | Multi-Tenant Workspace Management | Done | [Plan](CRM-6/plan.md) | [Progress](CRM-6/progress.md) |
 | CRM-7 | Membership Management & Role-Based Access Control (RBAC) | Done | [Plan](CRM-7/plan.md) | [Progress](CRM-7/progress.md) |
+| CRM-8 | Audit Logging & Transactional Outbox | Done | [Plan](CRM-8/plan.md) | [Progress](CRM-8/progress.md) |

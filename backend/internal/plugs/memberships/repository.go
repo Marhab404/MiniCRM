@@ -13,12 +13,13 @@ import (
 
 // Repository implements memberships ReadPort and WritePort over PostgreSQL.
 type Repository struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	audit core.AuditRecorder
 }
 
 // NewRepository constructs a PostgreSQL memberships repository.
-func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+func NewRepository(pool *pgxpool.Pool, audit core.AuditRecorder) *Repository {
+	return &Repository{pool: pool, audit: audit}
 }
 
 func (r *Repository) ListMembers(ctx context.Context, tenantID string) ([]memmod.Member, error) {
@@ -82,7 +83,17 @@ func (r *Repository) AddMemberByEmail(ctx context.Context, tenantID, email strin
 		}
 
 		member.Role = role
-		return nil
+		actorID, actorRole := actorFromContext(ctx)
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			TenantID:     core.OptUUID(tenantID),
+			UserID:       core.OptUUID(actorID),
+			RoleID:       core.OptString(actorRole),
+			ResourceID:   core.OptString(member.UserID),
+			ResourceType: "membership",
+			Action:       "membership.add",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
 	if err != nil {
 		return memmod.Member{}, err
@@ -117,12 +128,26 @@ func (r *Repository) UpdateMemberRole(ctx context.Context, tenantID, targetUserI
 			return err
 		}
 
-		return tx.QueryRow(ctx, `
+		if err := tx.QueryRow(ctx, `
 			SELECT u.id::text, u.name, u.email, m.role, m.created_at
 			FROM memberships m
 			INNER JOIN users u ON u.id = m.user_id
 			WHERE m.tenant_id = $1 AND m.user_id = $2
-		`, tenantID, targetUserID).Scan(&updated.UserID, &updated.Name, &updated.Email, &updated.Role, &updated.JoinedAt)
+		`, tenantID, targetUserID).Scan(&updated.UserID, &updated.Name, &updated.Email, &updated.Role, &updated.JoinedAt); err != nil {
+			return err
+		}
+
+		actorID, actorRole := actorFromContext(ctx)
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			TenantID:     core.OptUUID(tenantID),
+			UserID:       core.OptUUID(actorID),
+			RoleID:       core.OptString(actorRole),
+			ResourceID:   core.OptString(targetUserID),
+			ResourceType: "membership",
+			Action:       "membership.role.update",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
 	if err != nil {
 		return memmod.Member{}, err
@@ -154,8 +179,25 @@ func (r *Repository) RemoveMember(ctx context.Context, tenantID, targetUserID st
 			}
 			return err
 		}
-		return nil
+
+		actorID, actorRole := actorFromContext(ctx)
+		return core.RecordAuditInTx(ctx, r.audit, tx, core.ActivityEvent{
+			TenantID:     core.OptUUID(tenantID),
+			UserID:       core.OptUUID(actorID),
+			RoleID:       core.OptString(actorRole),
+			ResourceID:   core.OptString(targetUserID),
+			ResourceType: "membership",
+			Action:       "membership.remove",
+			Status:       core.AuditStatusSuccess,
+			DurationMS:   core.DurationSinceStart(ctx),
+		})
 	})
+}
+
+func actorFromContext(ctx context.Context) (string, string) {
+	principal, _ := core.PrincipalFromContext(ctx)
+	tenantCtx, _ := core.TenantFromContext(ctx)
+	return principal.UserID, tenantCtx.Role
 }
 
 func lockTenantMembers(ctx context.Context, tx pgx.Tx, tenantID string) (map[string]memmod.Role, int, error) {

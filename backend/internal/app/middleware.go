@@ -28,7 +28,10 @@ func Chain(next http.Handler, cfg core.Config, logger *slog.Logger) http.Handler
 			reqID = core.NewRequestID()
 		}
 
-		ctx, cancel := context.WithTimeout(core.WithRequestID(r.Context(), reqID), cfg.RequestTimeout)
+		ctx, cancel := context.WithTimeout(
+			core.WithRequestStart(core.WithRequestID(r.Context(), reqID), start),
+			cfg.RequestTimeout,
+		)
 		defer cancel()
 		r = r.WithContext(ctx)
 

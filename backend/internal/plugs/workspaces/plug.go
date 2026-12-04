@@ -17,9 +17,10 @@ func Register(
 	logger *slog.Logger,
 	pool *pgxpool.Pool,
 	requireAuth func(http.HandlerFunc) http.HandlerFunc,
+	audit core.AuditRecorder,
 ) func(http.HandlerFunc) http.HandlerFunc {
-	repo := NewRepository(pool)
-	return RegisterWithPorts(mux, cfg, logger, repo, repo, requireAuth)
+	repo := NewRepository(pool, audit)
+	return RegisterWithPorts(mux, cfg, logger, repo, repo, requireAuth, audit)
 }
 
 // RegisterWithPorts mounts workspace routes using explicit ReadPort and WritePort.
@@ -30,16 +31,17 @@ func RegisterWithPorts(
 	reads wsmod.ReadPort,
 	writes wsmod.WritePort,
 	requireAuth func(http.HandlerFunc) http.HandlerFunc,
+	audit core.AuditRecorder,
 ) func(http.HandlerFunc) http.HandlerFunc {
 	commands := wsmod.NewCommands(reads, writes)
 	queries := wsmod.NewQueries(reads)
-	handler := NewHandler(commands, queries, logger, cfg.TenantCookieName, cfg.SessionTTL, cfg.CookieSecure)
+	handler := NewHandler(commands, queries, logger, audit, cfg.TenantCookieName, cfg.SessionTTL, cfg.CookieSecure)
 
 	mux.HandleFunc("GET /api/v1/workspaces", requireAuth(handler.List))
 	mux.HandleFunc("POST /api/v1/workspaces", requireAuth(handler.Create))
 	mux.HandleFunc("POST /api/v1/workspaces/switch", requireAuth(handler.Switch))
-	mux.HandleFunc("GET /api/v1/workspaces/current", requireAuth(handler.RequireTenant(core.RequirePermission(core.PermWorkspaceRead)(handler.Current))))
-	mux.HandleFunc("PATCH /api/v1/workspaces/current", requireAuth(handler.RequireTenant(core.RequirePermission(core.PermWorkspaceUpdate)(handler.UpdateCurrent))))
+	mux.HandleFunc("GET /api/v1/workspaces/current", requireAuth(handler.RequireTenant(core.RequirePermissionWithAudit(core.PermWorkspaceRead, audit, "workspace", "workspace.read")(handler.Current))))
+	mux.HandleFunc("PATCH /api/v1/workspaces/current", requireAuth(handler.RequireTenant(core.RequirePermissionWithAudit(core.PermWorkspaceUpdate, audit, "workspace", "workspace.update")(handler.UpdateCurrent))))
 
 	return handler.RequireTenant
 }
