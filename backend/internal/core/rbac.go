@@ -1,0 +1,92 @@
+package core
+
+import "net/http"
+
+// Role represents a user's workspace-scoped authorization role.
+type Role string
+
+const (
+	// RoleAdmin grants full workspace and membership administration access.
+	RoleAdmin Role = "ADMIN"
+	// RoleManager grants read access to workspace settings and member lists.
+	RoleManager Role = "MANAGER"
+	// RoleMember grants standard workspace read access.
+	RoleMember Role = "MEMBER"
+)
+
+// Permission represents a discrete capability checked against a workspace role.
+type Permission string
+
+const (
+	PermWorkspaceRead     Permission = "workspace:read"
+	PermWorkspaceUpdate   Permission = "workspace:update"
+	PermMembersRead       Permission = "members:read"
+	PermMembersAdd        Permission = "members:add"
+	PermMembersUpdateRole Permission = "members:update_role"
+	PermMembersRemove     Permission = "members:remove"
+)
+
+var rolePermissions = map[Role]map[Permission]bool{
+	RoleAdmin: {
+		PermWorkspaceRead:     true,
+		PermWorkspaceUpdate:   true,
+		PermMembersRead:       true,
+		PermMembersAdd:        true,
+		PermMembersUpdateRole: true,
+		PermMembersRemove:     true,
+	},
+	RoleManager: {
+		PermWorkspaceRead: true,
+		PermMembersRead:   true,
+	},
+	RoleMember: {
+		PermWorkspaceRead: true,
+	},
+}
+
+// IsValidRole reports whether role is one of ADMIN, MANAGER, or MEMBER.
+func IsValidRole(role string) bool {
+	_, ok := rolePermissions[Role(role)]
+	return ok
+}
+
+// HasPermission reports whether the given role grants the requested permission.
+func HasPermission(role Role, perm Permission) bool {
+	perms, ok := rolePermissions[role]
+	if !ok {
+		return false
+	}
+	return perms[perm]
+}
+
+// RequirePermission enforces that the active tenant role in context grants perm.
+func RequirePermission(perm Permission) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			tenantCtx, ok := TenantFromContext(r.Context())
+			if !ok {
+				_ = WriteProblem(w, ProblemDetail{
+					Type:     "about:blank",
+					Title:    "Bad Request",
+					Status:   http.StatusBadRequest,
+					Detail:   "No active workspace selected.",
+					Instance: r.URL.Path,
+				})
+				return
+			}
+
+			if !HasPermission(Role(tenantCtx.Role), perm) {
+				_ = WriteProblem(w, ProblemDetail{
+					Type:     "about:blank",
+					Title:    "Forbidden",
+					Status:   http.StatusForbidden,
+					Detail:   "You do not have permission to perform this action.",
+					Instance: r.URL.Path,
+				})
+				return
+			}
+
+			next(w, r)
+		}
+	}
+}
