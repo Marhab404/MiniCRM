@@ -12,6 +12,7 @@ function ShellWithContext({ children }: { children: ReactNode }) {
   const navItems: NavItem[] = user
     ? [
         { label: "Overview", href: "/" },
+        { label: "Companies", href: "/companies" },
         { label: "Workspaces", href: "/workspaces" },
         { label: "Workspace settings", href: "/workspaces/settings" },
         { label: "Members", href: "/workspaces/members" },
