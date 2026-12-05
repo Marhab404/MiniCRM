@@ -1,0 +1,1 @@
+"""MiniCRM Big Data package."""
