@@ -11,6 +11,7 @@ The Project Owner approved the CRM-10 contact management plan ("Yes, implement t
 | Create branch and register `In Progress` | Created `CRM-10/contact-management` from `CRM-9/company-management` (`fab6c25`) and registered `CRM-10` on [board.md](../board.md) as `In Progress`. |
 | Migration, RBAC & contacts backend | Added `000005_contacts.{up,down}.sql` (unique `(tenant_id, id)` on `companies` + `contacts` table with `ON DELETE SET NULL (company_id)`), `PermContactsRead/Create/Update/Delete` in `core/rbac.go`, pure Go `modules/contacts/` CQRS module, PostgreSQL/HTTP `plugs/contacts/` (`List`, `Get`, `Create`, `Update`, `Delete` with same-tenant company verification, atomic audit/outbox persistence, and standalone failure/denial capture), and wired in `app/router.go`. |
 | Frontend contacts UI & route | Implemented `modules/contacts/` (`ContactForm`, `ContactFilters`, `ContactList`, `ContactDetailCard`, Zod schemas, Vitest tests), `plugs/contacts/` (`ContactsPanel`, commands/queries, Vitest tests), `/contacts` page composing `companyOptions`, and `Contacts` sidebar navigation item in `providers.tsx`. |
+| Fix Playwright detail locator | Scoped the detail-card assertion in [contacts.spec.ts](../../../frontend/tests/contacts.spec.ts) to the detail heading and `definition` role so it no longer collides with the table phone cell under strict mode. |
 | Update foundation documentation | Updated [development.md](../../foundation/development.md) to reflect CRM-10. |
 
 ## Verification
@@ -28,5 +29,5 @@ The Project Owner approved the CRM-10 contact management plan ("Yes, implement t
 
 - **Result:** `PASS`
 - **Branch:** `CRM-10/contact-management`
-- **Latest Verified Application Commit:** `85c8a51` (`feat(contacts): add Next.js contact module, plug, route, and E2E tests`)
+- **Latest Verified Application Commit:** `aa16495` (`test(contacts): scope detail card locator strictly in Playwright spec`)
 - **Status:** Closed on [board.md](../board.md) as `Done` and pushed to `origin/CRM-10/contact-management`. Ready for Project Owner pull request review and acceptance.
