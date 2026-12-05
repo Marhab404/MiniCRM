@@ -16,3 +16,4 @@ This board records the official status of each implementation.
 | CRM-9 | Company Management | Done | [Plan](CRM-9/plan.md) | [Progress](CRM-9/progress.md) |
 | CRM-10 | Contact Management | Done | [Plan](CRM-10/plan.md) | [Progress](CRM-10/progress.md) |
 | CRM-11 | Deal & Sales Pipeline Management | Done | [Plan](CRM-11/plan.md) | [Progress](CRM-11/progress.md) |
+| CRM-12 | Kafka Event Publishing | Done | [Plan](CRM-12/plan.md) | [Progress](CRM-12/progress.md) |

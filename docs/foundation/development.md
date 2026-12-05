@@ -12,7 +12,8 @@
 - **Audit Logging & Transactional Outbox (CRM-8):** Versioned migration (`000003_audit_outbox`) creating append-only `activity_events` and `event_outbox`, centralized event contract in `backend/internal/core/audit.go`, atomic in-transaction audit + outbox writes for auth, workspace, and membership mutations, standalone recording of failed and denied operations without sensitive data, tenant-isolated `/api/v1/workspaces/current/audit` filtering/pagination (`ADMIN` and `MANAGER`), and Next.js `/workspaces/audit` interface.
 - **Company Management (CRM-9):** Versioned migration (`000004_companies`) adding tenant-scoped `companies`, Go `companies` module/plug (`/api/v1/workspaces/current/companies*`) with search/filter/sort/pagination, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/companies` interface.
 - **Contact Management (CRM-10):** Versioned migration (`000005_contacts`) adding tenant-scoped `contacts` with composite same-tenant `companies` foreign key (`ON DELETE SET NULL (company_id)`), Go `contacts` module/plug (`/api/v1/workspaces/current/contacts*`) with search/company-filter/sort/pagination, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/contacts` interface.
-- **Deal & Sales Pipeline Management (CRM-11):** Versioned migration (`000006_deals`) adding tenant-scoped `deals` and `deal_status_history` with composite same-tenant `memberships`, `companies`, and `contacts` foreign keys (`ON DELETE SET NULL (<col>)`), Go `deals` module/plug (`/api/v1/workspaces/current/deals*`) with pipeline stages (`NEW`, `CONTACTED`, `NEGOTIATION`, `WON`, `LOST`), closing validation (`WON` requires `amountCents > 0`, closed deals locked), exact integer-cent KPI summaries, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD & stage transitions, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/deals` list + Kanban pipeline interface. Leads, tasks, products, quotations, email invitations, custom roles, Kafka publishing workers, and Spark processing are reserved for subsequent implementations.
+- **Deal & Sales Pipeline Management (CRM-11):** Versioned migration (`000006_deals`) adding tenant-scoped `deals` and `deal_status_history` with composite same-tenant `memberships`, `companies`, and `contacts` foreign keys (`ON DELETE SET NULL (<col>)`), Go `deals` module/plug (`/api/v1/workspaces/current/deals*`) with pipeline stages (`NEW`, `CONTACTED`, `NEGOTIATION`, `WON`, `LOST`), closing validation (`WON` requires `amountCents > 0`, closed deals locked), exact integer-cent KPI summaries, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD & stage transitions, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/deals` list + Kanban pipeline interface.
+- **Kafka Event Publishing (CRM-12):** Pure-Go `franz-go` Kafka integration (`backend/cmd/outbox`, `internal/modules/outbox`, `internal/plugs/outbox`), automatic 3-partition `saas_events` topic initialization using `tenant_id` as partition key and `source=REAL` header, `FOR UPDATE SKIP LOCKED` lease-based concurrent claiming and crash recovery over `event_outbox`, capped exponential backoff retries preserving `event_id`, structured `slog` logging, and operational `/health/live` + `/health/ready` monitoring (`:8085`). Synthetic event generation, Kafka consumers, Spark processing, and analytics dashboards are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
@@ -38,7 +39,17 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Com
 
    Defaults to `:8080` and allows `http://localhost:3000` via `ALLOWED_ORIGINS`.
 
-4. **Frontend:**
+4. **Outbox Publisher (Kafka):**
+
+   ```sh
+   cd backend
+   set -a && . ./.env.example && set +a
+   go run ./cmd/outbox
+   ```
+
+   Connects to PostgreSQL and Kafka (`localhost:9094` by default), initializes `saas_events` (3 partitions), publishes `event_outbox` rows, and serves `/health/live` and `/health/ready` on `:8085`.
+
+5. **Frontend:**
 
    ```sh
    cd frontend
@@ -53,7 +64,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Com
 | Scope | Commands |
 | --- | --- |
 | Infrastructure (repo root) | `docker compose --env-file .env.example config -q`, `docker compose --env-file .env.example up -d`, `docker compose --env-file .env.example ps` |
-| Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate` |
+| Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... KAFKA_BROKERS=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate ./cmd/outbox` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
 | Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |

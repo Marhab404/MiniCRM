@@ -71,3 +71,30 @@ func TestLoadConfigInvalidLogLevel(t *testing.T) {
 		t.Fatal("expected error for invalid LOG_LEVEL")
 	}
 }
+
+func TestLoadOutboxConfigDefaultsAndValidation(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://minicrm:minicrm@localhost:5432/minicrm?sslmode=disable")
+	t.Setenv("KAFKA_BROKERS", "")
+	t.Setenv("KAFKA_TOPIC", "")
+	t.Setenv("KAFKA_TOPIC_PARTITIONS", "")
+
+	cfg, err := core.LoadOutboxConfig()
+	if err != nil {
+		t.Fatalf("expected valid default outbox config, got %v", err)
+	}
+	if len(cfg.KafkaBrokers) != 1 || cfg.KafkaBrokers[0] != "localhost:9094" {
+		t.Errorf("unexpected default brokers: %+v", cfg.KafkaBrokers)
+	}
+	if cfg.KafkaTopic != core.OutboxTopicActivityEvents || cfg.KafkaPartitions != 3 {
+		t.Errorf("unexpected topic settings: %q (%d)", cfg.KafkaTopic, cfg.KafkaPartitions)
+	}
+	if cfg.BatchSize != 50 || cfg.Workers != 4 || cfg.ClaimLease != 30*time.Second || cfg.HealthAddr != ":8085" {
+		t.Errorf("unexpected outbox worker defaults: %+v", cfg)
+	}
+
+	t.Setenv("OUTBOX_RETRY_BASE_DELAY", "10s")
+	t.Setenv("OUTBOX_RETRY_MAX_DELAY", "5s")
+	if _, err := core.LoadOutboxConfig(); err == nil {
+		t.Fatal("expected error when OUTBOX_RETRY_MAX_DELAY < OUTBOX_RETRY_BASE_DELAY")
+	}
+}
