@@ -31,7 +31,7 @@ const (
 
 const (
 	// OutboxTopicActivityEvents is the Kafka destination topic for activity events.
-	OutboxTopicActivityEvents = "minicrm.activity.events"
+	OutboxTopicActivityEvents = "saas_events"
 	// DefaultOutboxMaxAttempts bounds retry attempts for outbox delivery workers.
 	DefaultOutboxMaxAttempts = 5
 )

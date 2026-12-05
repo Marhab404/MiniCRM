@@ -34,6 +34,22 @@ type Config struct {
 	AuthRateWindow    time.Duration
 }
 
+// OutboxConfig holds validated runtime configuration for the Kafka outbox publisher service.
+type OutboxConfig struct {
+	Base            Config
+	KafkaBrokers    []string
+	KafkaTopic      string
+	KafkaPartitions int32
+	KafkaClientID   string
+	PollInterval    time.Duration
+	BatchSize       int
+	ClaimLease      time.Duration
+	RetryBaseDelay  time.Duration
+	RetryMaxDelay   time.Duration
+	Workers         int
+	HealthAddr      string
+}
+
 // LoadConfig reads environment variables, applies defaults, and validates values.
 func LoadConfig() (Config, error) {
 	port := envOrDefault("PORT", "8080")
@@ -147,6 +163,73 @@ func LoadConfig() (Config, error) {
 		CookieSecure:      cookieSecure,
 		AuthRateLimit:     int(authRateLimit),
 		AuthRateWindow:    authRateWindow,
+	}, nil
+}
+
+// LoadOutboxConfig loads and validates configuration for the Kafka outbox publisher service.
+func LoadOutboxConfig() (OutboxConfig, error) {
+	base, err := LoadConfig()
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+
+	brokers := parseOrigins(envOrDefault("KAFKA_BROKERS", "localhost:9094"))
+	if len(brokers) == 0 {
+		return OutboxConfig{}, fmt.Errorf("KAFKA_BROKERS must contain at least one broker")
+	}
+
+	topic := envOrDefault("KAFKA_TOPIC", OutboxTopicActivityEvents)
+	partitions, err := parseInt32("KAFKA_TOPIC_PARTITIONS", 3, 1)
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	clientID := envOrDefault("KAFKA_CLIENT_ID", "minicrm-outbox")
+
+	pollInterval, err := parsePositiveDuration("OUTBOX_POLL_INTERVAL", "1s")
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	batchSize, err := parseInt32("OUTBOX_BATCH_SIZE", 50, 1)
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	claimLease, err := parsePositiveDuration("OUTBOX_CLAIM_LEASE", "30s")
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	retryBaseDelay, err := parsePositiveDuration("OUTBOX_RETRY_BASE_DELAY", "1s")
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	retryMaxDelay, err := parsePositiveDuration("OUTBOX_RETRY_MAX_DELAY", "60s")
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	if retryMaxDelay < retryBaseDelay {
+		return OutboxConfig{}, fmt.Errorf("OUTBOX_RETRY_MAX_DELAY (%s) cannot be less than OUTBOX_RETRY_BASE_DELAY (%s)", retryMaxDelay, retryBaseDelay)
+	}
+	workers, err := parseInt32("OUTBOX_WORKERS", 4, 1)
+	if err != nil {
+		return OutboxConfig{}, err
+	}
+	healthAddr := strings.TrimSpace(os.Getenv("OUTBOX_HEALTH_ADDR"))
+	if _, isSet := os.LookupEnv("OUTBOX_HEALTH_ADDR"); !isSet {
+		healthAddr = ":8085"
+	}
+
+	return OutboxConfig{
+		Base:            base,
+		KafkaBrokers:    brokers,
+		KafkaTopic:      topic,
+		KafkaPartitions: partitions,
+		KafkaClientID:   clientID,
+		PollInterval:    pollInterval,
+		BatchSize:       int(batchSize),
+		ClaimLease:      claimLease,
+		RetryBaseDelay:  retryBaseDelay,
+		RetryMaxDelay:   retryMaxDelay,
+		Workers:         int(workers),
+		HealthAddr:      healthAddr,
 	}, nil
 }
 
