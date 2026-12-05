@@ -22,3 +22,11 @@ backend/coverage.out
 .ipynb_checkpoints/
 infra/notebooks/*.ipynb
 !infra/notebooks/.gitkeep
+
+# Big Data Producer (Python) & Synthetic Datasets
+bigdata/producer/.venv/
+bigdata/**/__pycache__/
+bigdata/**/.pytest_cache/
+bigdata/datasets/*.jsonl
+bigdata/datasets/*.json
+!bigdata/datasets/.gitkeep
