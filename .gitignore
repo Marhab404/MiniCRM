@@ -23,6 +23,7 @@ backend/coverage.out
 infra/notebooks/*.ipynb
 !infra/notebooks/.gitkeep
 !infra/notebooks/crm14_spark_rdd_batch.ipynb
+!infra/notebooks/crm15_spark_sql_analytics.ipynb
 
 # Big Data Producer (Python) & Synthetic Datasets
 bigdata/producer/.venv/
@@ -31,4 +32,6 @@ bigdata/**/__pycache__/
 bigdata/**/.pytest_cache/
 bigdata/datasets/*.jsonl
 bigdata/datasets/*.json
+bigdata/datasets/*.parquet
+bigdata/datasets/parquet/
 !bigdata/datasets/.gitkeep
