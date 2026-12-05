@@ -56,7 +56,12 @@ test("contact CRUD, company association, filtering, detail view, and accessibili
 
   // View details of Ada Lovelace, then close detail card cleanly.
   await page.getByRole("button", { name: "View Ada Lovelace" }).click();
-  await expect(page.getByText("+1-555-0142")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Ada Lovelace" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("definition").filter({ hasText: "+1-555-0142" }),
+  ).toBeVisible();
   await page.getByText("Close", { exact: true }).click();
 
   // Filter by company Orbit Labs -> shows Ada Lovelace only.
