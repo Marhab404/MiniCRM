@@ -19,3 +19,4 @@ This board records the official status of each implementation.
 | CRM-12 | Kafka Event Publishing | Done | [Plan](CRM-12/plan.md) | [Progress](CRM-12/progress.md) |
 | CRM-13 | Generic SaaS Event Producer & Synthetic Dataset Generation | Done | [Plan](CRM-13/plan.md) | [Progress](CRM-13/progress.md) |
 | CRM-14 | Spark RDD & Distributed Batch Processing | Done | [Plan](CRM-14/plan.md) | [Progress](CRM-14/progress.md) |
+| CRM-15 | Spark DataFrames & SQL Analytics | In Progress | [Plan](CRM-15/plan.md) | [Progress](CRM-15/progress.md) |
