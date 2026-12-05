@@ -1,6 +1,6 @@
 # CRM-16 — Progress
 
-**Status:** PASS  
+**Status:** PASS
 **Implementation Commit:** `ec538f1` (`ec538f16271eb80335ffc2bc41796607078301f6`)
 
 ## Approval
