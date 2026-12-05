@@ -25,6 +25,10 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 		core.PermContactsCreate,
 		core.PermContactsUpdate,
 		core.PermContactsDelete,
+		core.PermDealsRead,
+		core.PermDealsCreate,
+		core.PermDealsUpdate,
+		core.PermDealsDelete,
 	}
 
 	cases := []struct {
@@ -49,6 +53,10 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermContactsCreate:    true,
 				core.PermContactsUpdate:    true,
 				core.PermContactsDelete:    true,
+				core.PermDealsRead:         true,
+				core.PermDealsCreate:       true,
+				core.PermDealsUpdate:       true,
+				core.PermDealsDelete:       true,
 			},
 		},
 		{
@@ -69,6 +77,10 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermContactsCreate:    true,
 				core.PermContactsUpdate:    true,
 				core.PermContactsDelete:    true,
+				core.PermDealsRead:         true,
+				core.PermDealsCreate:       true,
+				core.PermDealsUpdate:       true,
+				core.PermDealsDelete:       true,
 			},
 		},
 		{
@@ -89,6 +101,10 @@ func TestRBACPermissionsMatrix(t *testing.T) {
 				core.PermContactsCreate:    false,
 				core.PermContactsUpdate:    false,
 				core.PermContactsDelete:    false,
+				core.PermDealsRead:         true,
+				core.PermDealsCreate:       false,
+				core.PermDealsUpdate:       false,
+				core.PermDealsDelete:       false,
 			},
 		},
 		{
