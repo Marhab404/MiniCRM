@@ -14,7 +14,8 @@
 - **Contact Management (CRM-10):** Versioned migration (`000005_contacts`) adding tenant-scoped `contacts` with composite same-tenant `companies` foreign key (`ON DELETE SET NULL (company_id)`), Go `contacts` module/plug (`/api/v1/workspaces/current/contacts*`) with search/company-filter/sort/pagination, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/contacts` interface.
 - **Deal & Sales Pipeline Management (CRM-11):** Versioned migration (`000006_deals`) adding tenant-scoped `deals` and `deal_status_history` with composite same-tenant `memberships`, `companies`, and `contacts` foreign keys (`ON DELETE SET NULL (<col>)`), Go `deals` module/plug (`/api/v1/workspaces/current/deals*`) with pipeline stages (`NEW`, `CONTACTED`, `NEGOTIATION`, `WON`, `LOST`), closing validation (`WON` requires `amountCents > 0`, closed deals locked), exact integer-cent KPI summaries, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD & stage transitions, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/deals` list + Kanban pipeline interface.
 - **Kafka Event Publishing (CRM-12):** Pure-Go `franz-go` Kafka integration (`backend/cmd/outbox`, `internal/modules/outbox`, `internal/plugs/outbox`), automatic 3-partition `saas_events` topic initialization using `tenant_id` as partition key and `source=REAL` header, `FOR UPDATE SKIP LOCKED` lease-based concurrent claiming and crash recovery over `event_outbox`, capped exponential backoff retries preserving `event_id`, structured `slog` logging, and operational `/health/live` + `/health/ready` monitoring (`:8085`).
-- **Generic SaaS Event Producer & Synthetic Dataset Generation (CRM-13):** Standalone Python producer under `bigdata/producer/` (`kafka-python-ng`), deterministic generation of 200 synthetic tenants (with sector and subscription plan metadata) and 50,000+ historical JSONL events (`PRODUCER_SEED=42`), configurable late (5%) and duplicate (2%) anomaly injection, continuous streaming to `saas_events` at 20 events/sec (`tenant_id` partition key, `source=SIMULATED` header), and clean `SIGINT`/`SIGTERM` shutdown. Spark processing, data lake pipelines, and analytics dashboards are reserved for subsequent implementations.
+- **Generic SaaS Event Producer & Synthetic Dataset Generation (CRM-13):** Standalone Python producer under `bigdata/producer/` (`kafka-python-ng`), deterministic generation of 200 synthetic tenants (with sector and subscription plan metadata) and 50,000+ historical JSONL events (`PRODUCER_SEED=42`), configurable late (5%) and duplicate (2%) anomaly injection, continuous streaming to `saas_events` at 20 events/sec (`tenant_id` partition key, `source=SIMULATED` header), and clean `SIGINT`/`SIGTERM` shutdown.
+- **Spark RDD & Distributed Batch Processing (CRM-14):** Distributed PySpark RDD batch pipeline under `bigdata/batch/` (`parser.py`, `rdd_job.py`, `tests/test_batch.py`) sharing `./bigdata:/opt/minicrm/bigdata` across Spark Master/Worker and JupyterLab in `compose.yaml`. Performs strict 11-field `ActivityEvent` validation, invalid-record filtering via accumulators, `event_id` deduplication via `reduceByKey`, `SUCCESS` per-tenant aggregation (`operation_count`, `total_duration_ms`, `avg_duration_ms`), RDD `leftOuterJoin` tenant metadata enrichment, Top-5 selection via `takeOrdered`, DAG/partition diagnostics (`toDebugString`, `glom`), and an executed reproducible notebook at [`crm14_spark_rdd_batch.ipynb`](../../infra/notebooks/crm14_spark_rdd_batch.ipynb). DataFrames, Spark SQL, Structured Streaming, data lake pipelines, and analytics dashboards are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
@@ -71,6 +72,16 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 
    Generates 200 synthetic tenants and 50,000+ historical JSONL events under `bigdata/datasets/` (gitignored), then streams `source=SIMULATED` events to `saas_events` at 20 events/sec.
 
+7. **Spark RDD Batch Processing (`bigdata/batch/`):**
+
+   ```sh
+   docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
+     --master spark://spark-master:7077 \
+     /opt/minicrm/bigdata/batch/rdd_job.py --partitions 4 --top-n 5
+   ```
+
+   Runs pure PySpark RDD ingestion, validation, deduplication, and Top-5 tenant aggregation across `spark-master`/`spark-worker`; inspect or re-execute [`crm14_spark_rdd_batch.ipynb`](../../infra/notebooks/crm14_spark_rdd_batch.ipynb) in JupyterLab (`http://localhost:8888`).
+
 ## Verification Commands
 
 | Scope | Commands |
@@ -79,6 +90,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 | Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... KAFKA_BROKERS=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate ./cmd/outbox` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
 | Big Data Producer (`bigdata/producer/`) | `KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/pytest -c bigdata/producer/pytest.ini bigdata/producer/tests` |
+| Big Data Spark Batch (`bigdata/batch/`) | `docker exec minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.batch.tests.test_batch"` |
 | Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
 
