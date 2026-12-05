@@ -10,6 +10,7 @@ import (
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/auth"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/companies"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/contacts"
+	"github.com/Marhab404/MiniCRM/backend/internal/plugs/deals"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/health"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/memberships"
 	"github.com/Marhab404/MiniCRM/backend/internal/plugs/workspaces"
@@ -26,6 +27,7 @@ func NewRouter(cfg core.Config, logger *slog.Logger, pool *pgxpool.Pool) http.Ha
 	memberships.Register(mux, logger, pool, requireAuth, requireTenant, recorder)
 	companies.Register(mux, logger, pool, requireAuth, requireTenant, recorder)
 	contacts.Register(mux, logger, pool, requireAuth, requireTenant, recorder)
+	deals.Register(mux, logger, pool, requireAuth, requireTenant, recorder)
 	audit.Register(mux, logger, pool, requireAuth, requireTenant)
 	return Chain(mux, cfg, logger)
 }
