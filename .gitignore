@@ -24,10 +24,12 @@ infra/notebooks/*.ipynb
 !infra/notebooks/.gitkeep
 !infra/notebooks/crm14_spark_rdd_batch.ipynb
 !infra/notebooks/crm15_spark_sql_analytics.ipynb
+!infra/notebooks/crm16_kafka_structured_streaming.ipynb
 
 # Big Data Producer (Python) & Synthetic Datasets
 bigdata/producer/.venv/
 bigdata/batch/.venv/
+bigdata/streaming/.venv/
 bigdata/**/__pycache__/
 bigdata/**/.pytest_cache/
 bigdata/datasets/*.jsonl

@@ -17,6 +17,7 @@
 - **Generic SaaS Event Producer & Synthetic Dataset Generation (CRM-13):** Standalone Python producer under `bigdata/producer/` (`kafka-python-ng`), deterministic generation of 200 synthetic tenants (with sector and subscription plan metadata) and 50,000+ historical JSONL events (`PRODUCER_SEED=42`), configurable late (5%) and duplicate (2%) anomaly injection, continuous streaming to `saas_events` at 20 events/sec (`tenant_id` partition key, `source=SIMULATED` header), and clean `SIGINT`/`SIGTERM` shutdown.
 - **Spark RDD & Distributed Batch Processing (CRM-14):** Distributed PySpark RDD batch pipeline under `bigdata/batch/` (`parser.py`, `rdd_job.py`, `tests/test_batch.py`) sharing `./bigdata:/opt/minicrm/bigdata` across Spark Master/Worker and JupyterLab in `compose.yaml`. Performs strict 11-field `ActivityEvent` validation, invalid-record filtering via accumulators, `event_id` deduplication via `reduceByKey`, `SUCCESS` per-tenant aggregation (`operation_count`, `total_duration_ms`, `avg_duration_ms`), RDD `leftOuterJoin` tenant metadata enrichment, Top-5 selection via `takeOrdered`, DAG/partition diagnostics (`toDebugString`, `glom`), and an executed reproducible notebook at [`crm14_spark_rdd_batch.ipynb`](../../infra/notebooks/crm14_spark_rdd_batch.ipynb).
 - **Spark DataFrames & SQL Analytics (CRM-15):** Declarative PySpark DataFrames & Spark SQL batch analytics under `bigdata/batch/` (`schemas.py`, `sql_analytics.py`, `tests/test_sql_analytics.py`) with explicit `StructType` schemas, `PERMISSIVE` corrupt-record isolation, `dropDuplicates(["event_id"])`, broadcast tenant enrichment join, metrics by tenant/sector/plan in both DataFrame API and Spark SQL, `FAST`/`MEDIUM`/`SLOW` latency classification (benchmarking Python `@udf` vs. native Catalyst/Tungsten expressions with `explain(True)`), partitioned Parquet exports (`events` by `sector`, `tenant_metrics` by `plan`), and executed reproducible notebook [`crm15_spark_sql_analytics.ipynb`](../../infra/notebooks/crm15_spark_sql_analytics.ipynb). Structured Streaming, Bronze/Silver/Gold data lake pipelines, Delta Lake, graph analytics, and dashboards are reserved for subsequent implementations.
+- **Kafka & Spark Structured Streaming (CRM-16):** Real-time event ingestion pipeline under `bigdata/streaming/` (`schema.py`, `pipeline.py`, `tests/test_streaming.py`) consuming `saas_events` from Kafka (`kafka:9092`) with `includeHeaders=true` (`source=REAL`/`SIMULATED`/`UNKNOWN`), parsing payloads against the explicit 11-field CRM-8 `ActivityEvent` `StructType` while preserving corrupt `raw_value` rows (`is_valid_payload=False`), applying a 10-minute `withWatermark("event_timestamp", "10 minutes")`, writing append-mode partitioned Raw Bronze JSON (`event_source`, `ingest_date`) to MinIO (`s3a://minicrm-datalake/bronze/saas_events`) with dedicated S3A checkpoints alongside an independent console sink, collecting micro-batch telemetry and Kafka offsets, and demonstrated in executed notebook [`crm16_kafka_structured_streaming.ipynb`](../../infra/notebooks/crm16_kafka_structured_streaming.ipynb). Silver transformations, streaming deduplication, Gold aggregations, Delta Lake, graph analytics, and dashboards are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
@@ -93,6 +94,18 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 
    Executes DataFrame API + Spark SQL analytics over `historical_events.jsonl` + `tenants.jsonl`, exports partitioned Parquet datasets to `bigdata/datasets/parquet/`, and verifies parity with [`crm15_spark_sql_analytics.ipynb`](../../infra/notebooks/crm15_spark_sql_analytics.ipynb).
 
+9. **Kafka & Spark Structured Streaming (`bigdata/streaming/pipeline.py`):**
+
+   ```sh
+   docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
+     --master spark://spark-master:7077 \
+     --conf spark.jars.ivy=/tmp/.ivy2 \
+     --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
+     /opt/minicrm/bigdata/streaming/pipeline.py --available-now --brokers kafka:9092 --topic saas_events
+   ```
+
+   Consumes `saas_events` with Kafka headers (`REAL`/`SIMULATED`), applies a 10-minute event-time watermark, writes partitioned Raw Bronze JSON (`s3a://minicrm-datalake/bronze/saas_events`) alongside an independent console sink, and outputs micro-batch progress and Kafka offsets (omit `--available-now` for continuous 5-second `processingTime` execution); see [`crm16_kafka_structured_streaming.ipynb`](../../infra/notebooks/crm16_kafka_structured_streaming.ipynb).
+
 ## Verification Commands
 
 | Scope | Commands |
@@ -102,6 +115,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
 | Big Data Producer (`bigdata/producer/`) | `KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/pytest -c bigdata/producer/pytest.ini bigdata/producer/tests` |
 | Big Data Spark Batch (`bigdata/batch/`) | `docker exec minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.batch.tests.test_batch bigdata.batch.tests.test_sql_analytics"` |
+| Big Data Spark Streaming (`bigdata/streaming/`) | `bigdata/producer/.venv/bin/pytest -v bigdata/streaming/tests/` (schema check) and `docker exec -e RUN_LIVE_STREAM_TEST=1 -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092 minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.streaming.tests.test_streaming"` |
 | Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
 
