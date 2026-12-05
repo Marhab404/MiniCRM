@@ -13,11 +13,12 @@
 - **Company Management (CRM-9):** Versioned migration (`000004_companies`) adding tenant-scoped `companies`, Go `companies` module/plug (`/api/v1/workspaces/current/companies*`) with search/filter/sort/pagination, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/companies` interface.
 - **Contact Management (CRM-10):** Versioned migration (`000005_contacts`) adding tenant-scoped `contacts` with composite same-tenant `companies` foreign key (`ON DELETE SET NULL (company_id)`), Go `contacts` module/plug (`/api/v1/workspaces/current/contacts*`) with search/company-filter/sort/pagination, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/contacts` interface.
 - **Deal & Sales Pipeline Management (CRM-11):** Versioned migration (`000006_deals`) adding tenant-scoped `deals` and `deal_status_history` with composite same-tenant `memberships`, `companies`, and `contacts` foreign keys (`ON DELETE SET NULL (<col>)`), Go `deals` module/plug (`/api/v1/workspaces/current/deals*`) with pipeline stages (`NEW`, `CONTACTED`, `NEGOTIATION`, `WON`, `LOST`), closing validation (`WON` requires `amountCents > 0`, closed deals locked), exact integer-cent KPI summaries, RBAC enforcement (`ADMIN`/`MANAGER` full CRUD & stage transitions, `MEMBER` read-only), atomic `activity_events` + `event_outbox` persistence, and Next.js `/deals` list + Kanban pipeline interface.
-- **Kafka Event Publishing (CRM-12):** Pure-Go `franz-go` Kafka integration (`backend/cmd/outbox`, `internal/modules/outbox`, `internal/plugs/outbox`), automatic 3-partition `saas_events` topic initialization using `tenant_id` as partition key and `source=REAL` header, `FOR UPDATE SKIP LOCKED` lease-based concurrent claiming and crash recovery over `event_outbox`, capped exponential backoff retries preserving `event_id`, structured `slog` logging, and operational `/health/live` + `/health/ready` monitoring (`:8085`). Synthetic event generation, Kafka consumers, Spark processing, and analytics dashboards are reserved for subsequent implementations.
+- **Kafka Event Publishing (CRM-12):** Pure-Go `franz-go` Kafka integration (`backend/cmd/outbox`, `internal/modules/outbox`, `internal/plugs/outbox`), automatic 3-partition `saas_events` topic initialization using `tenant_id` as partition key and `source=REAL` header, `FOR UPDATE SKIP LOCKED` lease-based concurrent claiming and crash recovery over `event_outbox`, capped exponential backoff retries preserving `event_id`, structured `slog` logging, and operational `/health/live` + `/health/ready` monitoring (`:8085`).
+- **Generic SaaS Event Producer & Synthetic Dataset Generation (CRM-13):** Standalone Python producer under `bigdata/producer/` (`kafka-python-ng`), deterministic generation of 200 synthetic tenants (with sector and subscription plan metadata) and 50,000+ historical JSONL events (`PRODUCER_SEED=42`), configurable late (5%) and duplicate (2%) anomaly injection, continuous streaming to `saas_events` at 20 events/sec (`tenant_id` partition key, `source=SIMULATED` header), and clean `SIGINT`/`SIGTERM` shutdown. Spark processing, data lake pipelines, and analytics dashboards are reserved for subsequent implementations.
 
 ## Local Setup and Running
 
-Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Compose.
+Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker with Docker Compose.
 
 1. **Environment files:** Copy [`.env.example`](../../.env.example) to `.env` (for Docker Compose), [`backend/.env.example`](../../backend/.env.example) to `backend/.env` (if customizing locally), and [`frontend/.env.example`](../../frontend/.env.example) to `frontend/.env.local`.
 2. **Infrastructure & Migrations:**
@@ -59,6 +60,17 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Com
 
    Opens at `http://localhost:3000` and verifies connectivity against `/api/v1/health`.
 
+6. **Synthetic Event Producer (`bigdata/producer/`):**
+
+   ```sh
+   python3 -m venv bigdata/producer/.venv
+   bigdata/producer/.venv/bin/pip install -r bigdata/producer/requirements-dev.txt
+   bigdata/producer/.venv/bin/python bigdata/producer/main.py batch
+   KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/python bigdata/producer/main.py stream
+   ```
+
+   Generates 200 synthetic tenants and 50,000+ historical JSONL events under `bigdata/datasets/` (gitignored), then streams `source=SIMULATED` events to `saas_events` at 20 events/sec.
+
 ## Verification Commands
 
 | Scope | Commands |
@@ -66,6 +78,7 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, and Docker with Docker Com
 | Infrastructure (repo root) | `docker compose --env-file .env.example config -q`, `docker compose --env-file .env.example up -d`, `docker compose --env-file .env.example ps` |
 | Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... KAFKA_BROKERS=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate ./cmd/outbox` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
+| Big Data Producer (`bigdata/producer/`) | `KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/pytest -c bigdata/producer/pytest.ini bigdata/producer/tests` |
 | Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
 
