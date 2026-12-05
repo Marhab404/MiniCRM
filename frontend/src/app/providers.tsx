@@ -13,6 +13,7 @@ function ShellWithContext({ children }: { children: ReactNode }) {
     ? [
         { label: "Overview", href: "/" },
         { label: "Companies", href: "/companies" },
+        { label: "Contacts", href: "/contacts" },
         { label: "Workspaces", href: "/workspaces" },
         { label: "Workspace settings", href: "/workspaces/settings" },
         { label: "Members", href: "/workspaces/members" },
