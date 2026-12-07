@@ -25,6 +25,7 @@ infra/notebooks/*.ipynb
 !infra/notebooks/crm14_spark_rdd_batch.ipynb
 !infra/notebooks/crm15_spark_sql_analytics.ipynb
 !infra/notebooks/crm16_kafka_structured_streaming.ipynb
+!infra/notebooks/crm17_bronze_silver_datalake.ipynb
 
 # Big Data Producer (Python) & Synthetic Datasets
 bigdata/producer/.venv/
