@@ -22,4 +22,4 @@ This board records the official status of each implementation.
 | CRM-15 | Spark DataFrames & SQL Analytics | Done | [Plan](CRM-15/plan.md) | [Progress](CRM-15/progress.md) |
 | CRM-16 | Kafka & Spark Structured Streaming | Done | [Plan](CRM-16/plan.md) | [Progress](CRM-16/progress.md) |
 | CRM-17 | Bronze & Silver Data Lake Processing | Done | [Plan](CRM-17/plan.md) | [Progress](CRM-17/progress.md) |
-| CRM-18 | Gold Aggregations, Delta Lake & Streaming Recovery | In Progress | [Plan](CRM-18/plan.md) | [Progress](CRM-18/progress.md) |
+| CRM-18 | Gold Aggregations, Delta Lake & Streaming Recovery | Done | [Plan](CRM-18/plan.md) | [Progress](CRM-18/progress.md) |
