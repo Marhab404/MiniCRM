@@ -1,0 +1,4 @@
+pyspark==3.5.5
+graphframes-py==0.12.3
+numpy==1.24.4; python_version < "3.10"
+typing-extensions==4.13.2; python_version < "3.10"
