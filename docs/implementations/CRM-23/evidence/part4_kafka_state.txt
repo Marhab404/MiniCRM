@@ -1,0 +1,7 @@
+Topic: saas_events	TopicId: kqSkDfDhT1WQ8HMZ2oQ4ZA	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: saas_events	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: saas_events	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: saas_events	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+saas_events:0:747
+saas_events:1:222
+saas_events:2:323

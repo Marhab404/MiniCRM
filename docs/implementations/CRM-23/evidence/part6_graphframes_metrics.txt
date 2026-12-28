@@ -1,0 +1,137 @@
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/.ivy2/cache
+The jars for the packages stored in: /tmp/.ivy2/jars
+io.graphframes#graphframes-spark3_2.12 added as a dependency
+org.apache.hadoop#hadoop-aws added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-6964dc67-a933-46f0-91b4-b7eb26db1ec6;1.0
+	confs: [default]
+	found io.graphframes#graphframes-spark3_2.12;0.12.3 in central
+	found io.graphframes#graphframes-graphx-spark3_2.12;0.12.3 in central
+	found org.apache.datasketches#datasketches-java;6.2.0 in central
+	found org.apache.datasketches#datasketches-memory;3.0.2 in central
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 117ms :: artifacts dl 5ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	io.graphframes#graphframes-graphx-spark3_2.12;0.12.3 from central in [default]
+	io.graphframes#graphframes-spark3_2.12;0.12.3 from central in [default]
+	org.apache.datasketches#datasketches-java;6.2.0 from central in [default]
+	org.apache.datasketches#datasketches-memory;3.0.2 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   7   |   0   |   0   |   0   ||   7   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-6964dc67-a933-46f0-91b4-b7eb26db1ec6
+	confs: [default]
+	0 artifacts copied, 7 already retrieved (0kB/4ms)
+26/12/28 20:19:31 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/28 20:19:32 INFO SparkContext: Running Spark version 3.5.5
+26/12/28 20:19:32 INFO SparkContext: OS info Linux, 7.0.14-linuxkit, aarch64
+26/12/28 20:19:32 INFO SparkContext: Java version 11.0.26
+26/12/28 20:19:32 INFO ResourceUtils: ==============================================================
+26/12/28 20:19:32 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/28 20:19:32 INFO ResourceUtils: ==============================================================
+26/12/28 20:19:32 INFO SparkContext: Submitted application: MiniCRM-GraphFrames-Analytics
+26/12/28 20:19:32 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/28 20:19:32 INFO ResourceProfile: Limiting resource is cpu
+26/12/28 20:19:32 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/28 20:19:32 INFO SecurityManager: Changing view acls to: spark
+26/12/28 20:19:32 INFO SecurityManager: Changing modify acls to: spark
+26/12/28 20:19:32 INFO SecurityManager: Changing view acls groups to: 
+26/12/28 20:19:32 INFO SecurityManager: Changing modify acls groups to: 
+26/12/28 20:19:32 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark; groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY
+26/12/28 20:19:32 INFO Utils: Successfully started service 'sparkDriver' on port 46039.
+26/12/28 20:19:32 INFO SparkEnv: Registering MapOutputTracker
+26/12/28 20:19:32 INFO SparkEnv: Registering BlockManagerMaster
+26/12/28 20:19:32 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/28 20:19:32 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/28 20:19:32 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/28 20:19:32 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-0444f528-b657-4580-85c7-3bfe7cce1b3d
+26/12/28 20:19:32 INFO MemoryStore: MemoryStore started with capacity 434.4 MiB
+26/12/28 20:19:32 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/28 20:19:32 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/28 20:19:32 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/io.graphframes_graphframes-spark3_2.12-0.12.3.jar at spark://b0d5aaa2a949:46039/jars/io.graphframes_graphframes-spark3_2.12-0.12.3.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar at spark://b0d5aaa2a949:46039/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar at spark://b0d5aaa2a949:46039/jars/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.datasketches_datasketches-java-6.2.0.jar at spark://b0d5aaa2a949:46039/jars/org.apache.datasketches_datasketches-java-6.2.0.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.datasketches_datasketches-memory-3.0.2.jar at spark://b0d5aaa2a949:46039/jars/org.apache.datasketches_datasketches-memory-3.0.2.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar at spark://b0d5aaa2a949:46039/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar at spark://b0d5aaa2a949:46039/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/io.graphframes_graphframes-spark3_2.12-0.12.3.jar at spark://b0d5aaa2a949:46039/files/io.graphframes_graphframes-spark3_2.12-0.12.3.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/io.graphframes_graphframes-spark3_2.12-0.12.3.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/io.graphframes_graphframes-spark3_2.12-0.12.3.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar at spark://b0d5aaa2a949:46039/files/org.apache.hadoop_hadoop-aws-3.3.4.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/org.apache.hadoop_hadoop-aws-3.3.4.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar at spark://b0d5aaa2a949:46039/files/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/io.graphframes_graphframes-graphx-spark3_2.12-0.12.3.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.datasketches_datasketches-java-6.2.0.jar at spark://b0d5aaa2a949:46039/files/org.apache.datasketches_datasketches-java-6.2.0.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.datasketches_datasketches-java-6.2.0.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/org.apache.datasketches_datasketches-java-6.2.0.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.datasketches_datasketches-memory-3.0.2.jar at spark://b0d5aaa2a949:46039/files/org.apache.datasketches_datasketches-memory-3.0.2.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.datasketches_datasketches-memory-3.0.2.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/org.apache.datasketches_datasketches-memory-3.0.2.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar at spark://b0d5aaa2a949:46039/files/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar
+26/12/28 20:19:32 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar at spark://b0d5aaa2a949:46039/files/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar with timestamp 1798489172006
+26/12/28 20:19:32 INFO Utils: Copying /tmp/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar to /tmp/spark-26e439d1-f550-4515-bc5d-f7fd0a1ff66b/userFiles-c7cd0e09-2c19-4cb5-904e-d22e691ec136/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar
+26/12/28 20:19:32 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/28 20:19:32 INFO TransportClientFactory: Successfully created connection to spark-master/172.19.0.3:7077 after 9 ms (0 ms spent in bootstraps)
+26/12/28 20:19:32 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261228201932-0011
+26/12/28 20:19:32 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261228201932-0011/0 on worker-20261227221919-172.19.0.5-36243 (172.19.0.5:36243) with 1 core(s)
+26/12/28 20:19:32 INFO StandaloneSchedulerBackend: Granted executor ID app-20261228201932-0011/0 on hostPort 172.19.0.5:36243 with 1 core(s), 1024.0 MiB RAM
+26/12/28 20:19:32 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261228201932-0011/1 on worker-20261228200627-172.19.0.8-44803 (172.19.0.8:44803) with 1 core(s)
+26/12/28 20:19:32 INFO StandaloneSchedulerBackend: Granted executor ID app-20261228201932-0011/1 on hostPort 172.19.0.8:44803 with 1 core(s), 1024.0 MiB RAM
+26/12/28 20:19:32 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 46707.
+26/12/28 20:19:32 INFO NettyBlockTransferService: Server created on b0d5aaa2a949:46707
+26/12/28 20:19:32 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/28 20:19:32 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, b0d5aaa2a949, 46707, None)
+26/12/28 20:19:32 INFO BlockManagerMasterEndpoint: Registering block manager b0d5aaa2a949:46707 with 434.4 MiB RAM, BlockManagerId(driver, b0d5aaa2a949, 46707, None)
+26/12/28 20:19:32 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, b0d5aaa2a949, 46707, None)
+26/12/28 20:19:32 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, b0d5aaa2a949, 46707, None)
+26/12/28 20:19:32 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261228201932-0011/1 is now RUNNING
+26/12/28 20:19:32 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261228201932-0011/0 is now RUNNING
+26/12/28 20:19:32 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/28 20:19:32 WARN SparkContext: Spark is not running in local mode, therefore the checkpoint directory must not be on the local filesystem. Directory '/tmp/minicrm-checkpoints/graphframes' appears to be on the local filesystem.
+26/12/28 20:19:33 WARN MetricsConfig: Cannot locate configuration: tried hadoop-metrics2-s3a-file-system.properties,hadoop-metrics2.properties
+{
+  "snapshot_id": "crm19_v1",
+  "snapshot_base": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1",
+  "paths": {
+    "vertices": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/vertices",
+    "edges": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/edges",
+    "rejected_relationships": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/rejected_relationships",
+    "degrees": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/analytics/degrees",
+    "motifs": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/analytics/motifs",
+    "anomalies": "s3a://minicrm-datalake/graphs/graphframes/snapshots/crm19_v1/analytics/anomalies"
+  },
+  "counts": {
+    "vertices": 449,
+    "edges": 944,
+    "rejected_relationships": 69,
+    "degrees": 449,
+    "motifs": 272,
+    "anomalies": 5
+  },
+  "vertex_breakdown": {
+    "RESOURCE": 243,
+    "USER": 131,
+    "ROLE": 75
+  },
+  "edge_breakdown": {
+    "ACCESSED": 271,
+    "CAN_ACCESS": 540,
+    "HAS_ROLE": 133
+  },
+  "anomaly_breakdown": {
+    "CROSS_TENANT_RELATIONSHIP": 1,
+    "UNAUTHORIZED_RESOURCE_ACCESS": 1,
+    "HIGH_FANIN_RESOURCE_ACCESS": 1,
+    "MULTIPLE_ROLE_ASSIGNMENTS": 2
+  },
+  "rbac_policy": "minicrm",
+  "high_fanin_threshold": 10
+}

@@ -1,0 +1,85 @@
+=== bronze ===
+[2026-12-26 21:27:05 UTC]     0B STANDARD saas_events/_SUCCESS
+[2026-12-28 20:16:03 UTC] 1.6KiB STANDARD saas_events/_spark_metadata/0
+[2026-12-26 21:27:05 UTC]  16KiB STANDARD saas_events/event_source=REAL/ingest_date=2026-12-26/part-00001-0d1ed7d9-0de2-49f9-b9d1-7f5605bfc869.c000.json
+[2026-12-28 20:16:02 UTC]  14KiB STANDARD saas_events/event_source=REAL/ingest_date=2026-12-28/part-00000-00242799-f0bb-4e90-8e8c-655d99f8c836.c000.json
+[2026-12-28 20:16:03 UTC]  62KiB STANDARD saas_events/event_source=REAL/ingest_date=2026-12-28/part-00001-e937628a-9db7-4dfb-936b-b0a968bd81b5.c000.json
+[2026-12-28 20:16:02 UTC]  21KiB STANDARD saas_events/event_source=REAL/ingest_date=2026-12-28/part-00002-5903be41-a1a7-428f-baba-0aac18c47a4e.c000.json
+[2026-12-26 21:27:05 UTC]  71KiB STANDARD saas_events/event_source=SIMULATED/ingest_date=2026-12-26/part-00000-0d1ed7d9-0de2-49f9-b9d1-7f5605bfc869.c000.json
+[2026-12-26 21:27:05 UTC]  55KiB STANDARD saas_events/event_source=SIMULATED/ingest_date=2026-12-26/part-00001-0d1ed7d9-0de2-49f9-b9d1-7f5605bfc869.c000.json
+[2026-12-28 20:16:02 UTC] 118KiB STANDARD saas_events/event_source=SIMULATED/ingest_date=2026-12-28/part-00000-28657a9c-4b17-43c5-a4ba-410f18e71c00.c000.json
+[2026-12-28 20:16:03 UTC] 168KiB STANDARD saas_events/event_source=SIMULATED/ingest_date=2026-12-28/part-00001-79bcacfb-d5f8-42ff-be5d-a9197b047c32.c000.json
+[2026-12-28 20:16:02 UTC]  47KiB STANDARD saas_events/event_source=SIMULATED/ingest_date=2026-12-28/part-00002-75fe2d4a-661b-4892-809d-f6bee28e88f4.c000.json
+
+Total Size: 573 KiB
+Total Objects: 11
+=== silver ===
+[2026-12-26 21:27:29 UTC] 6.1KiB STANDARD saas_events/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/event_date=2026-12-26/part-00003-c3d73feb-41c1-4f29-8b75-f5cde80002fd.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 6.1KiB STANDARD saas_events/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/event_date=2026-12-28/part-00000-4ddaa0dd-6ccc-425e-955e-0296f10a17cd.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 6.0KiB STANDARD saas_events/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/event_date=2026-12-28/part-00001-bea40585-3718-4cbe-9fd9-cbbdeb346871.c000.snappy.parquet
+[2026-12-28 20:16:16 UTC] 6.6KiB STANDARD saas_events/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/event_date=2026-12-28/part-00003-d9c8ed41-5c8c-423e-a4ae-63a9fdcda11a.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 5.7KiB STANDARD saas_events/source=SIMULATED/tenant_id=d627f04f-1b6b-4cae-ac3c-f24981092fed/event_date=2026-12-28/part-00000-9f5bce38-7ceb-49ed-a9df-0fa99bf8712e.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 5.7KiB STANDARD saas_events/source=SIMULATED/tenant_id=d627f04f-1b6b-4cae-ac3c-f24981092fed/event_date=2026-12-28/part-00001-e30be7a0-a0d1-4c84-b982-6dfb490e3118.c000.snappy.parquet
+[2026-12-28 20:16:16 UTC] 5.7KiB STANDARD saas_events/source=SIMULATED/tenant_id=d627f04f-1b6b-4cae-ac3c-f24981092fed/event_date=2026-12-28/part-00003-73eb2620-55f4-425f-9163-f8454e0e99b0.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 7.7KiB STANDARD saas_events/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/event_date=2026-12-28/part-00000-3059e4c8-10f7-4dd2-97c8-552184540059.c000.snappy.parquet
+[2026-12-28 20:16:15 UTC] 7.3KiB STANDARD saas_events/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/event_date=2026-12-28/part-00001-69f2c9e0-9010-4e12-b43e-d91ff6767180.c000.snappy.parquet
+[2026-12-28 20:16:16 UTC] 6.3KiB STANDARD saas_events/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/event_date=2026-12-28/part-00002-c1c99f0e-f80d-42fd-815e-7ac429603d75.c000.snappy.parquet
+[2026-12-28 20:16:16 UTC] 7.2KiB STANDARD saas_events/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/event_date=2026-12-28/part-00003-8a234cc5-2387-42e9-811d-c49dc55db0ba.c000.snappy.parquet
+[2026-12-28 20:16:16 UTC] 6.0KiB STANDARD saas_events/source=SIMULATED/tenant_id=fc39752a-32f2-4b56-9bfc-1a810e27aa22/event_date=2026-12-28/part-00003-d18a7d46-6538-4390-bd0f-de31ea04e2dd.c000.snappy.parquet
+
+Total Size: 900 KiB
+Total Objects: 138
+=== quarantine ===
+[2026-12-26 21:27:27 UTC]     2B STANDARD saas_events/_spark_metadata/0
+[2026-12-28 20:16:13 UTC]     2B STANDARD saas_events/_spark_metadata/1
+
+Total Size: 4 B
+Total Objects: 2
+=== gold ===
+[2026-12-28 20:16:39 UTC] 4.4KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=c9535b63-ba81-4dd9-987e-f3446f3f920c/part-00000-693d4469-0a96-40b7-80af-0388c3297bbf.c000.snappy.parquet
+[2026-12-28 20:16:39 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=cbceabde-eede-4b07-a623-a6895d59cd2a/part-00000-3e293f3c-1143-4e62-b300-bb18636caba5.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=cbceabde-eede-4b07-a623-a6895d59cd2a/part-00000-7fdbeb50-cf52-4c46-ab73-9728902fb086.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=ce7ae7f6-3982-4cff-8f77-a665ac3c5640/part-00000-20c8591a-d008-4815-b3ab-446320794fe7.c000.snappy.parquet
+[2026-12-28 20:16:40 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=ce7ae7f6-3982-4cff-8f77-a665ac3c5640/part-00001-c069fe2c-9500-46d3-b8ba-9bee532f50a7.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.2KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/part-00000-8bd1908b-5075-403a-bc6b-490c65868a07.c000.snappy.parquet
+[2026-12-28 20:16:40 UTC] 4.2KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=d58842de-a2bc-472f-b412-b29347294739/part-00001-86f84a01-c062-4daa-aba6-ef9c08d2f72d.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=d627f04f-1b6b-4cae-ac3c-f24981092fed/part-00000-1e04e479-92e3-44b5-9373-05dc93a05819.c000.snappy.parquet
+[2026-12-28 20:16:40 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=d627f04f-1b6b-4cae-ac3c-f24981092fed/part-00003-86189ddf-097c-458b-85b0-883eee0569fc.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/part-00000-654606db-9d28-4db9-a144-a3609e4cfe32.c000.snappy.parquet
+[2026-12-28 20:16:40 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=e912b4bf-86a4-4ae4-9986-b4b270b7e868/part-00002-ab171bba-9710-47c1-89b2-7823a608570f.c000.snappy.parquet
+[2026-12-28 20:16:57 UTC] 4.1KiB STANDARD kpi_tumbling_10m/source=SIMULATED/tenant_id=fc39752a-32f2-4b56-9bfc-1a810e27aa22/part-00000-434d625e-7272-485d-a647-5d9d7a95eae3.c000.snappy.parquet
+
+Total Size: 1.7 MiB
+Total Objects: 307
+=== graphs ===
+[2026-12-28 05:12:55 UTC] 6.5KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/degrees/part-00002-042eefee-3bd0-4c3e-be54-da7c855032d4-c000.snappy.parquet
+[2026-12-28 05:12:55 UTC] 6.5KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/degrees/part-00003-042eefee-3bd0-4c3e-be54-da7c855032d4-c000.snappy.parquet
+[2026-12-28 05:12:56 UTC]     0B STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/pagerank/_SUCCESS
+[2026-12-28 05:12:56 UTC] 6.0KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/pagerank/part-00000-2b699974-4968-48c1-b103-f158e9de9e0a-c000.snappy.parquet
+[2026-12-28 05:12:56 UTC] 5.7KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/pagerank/part-00001-2b699974-4968-48c1-b103-f158e9de9e0a-c000.snappy.parquet
+[2026-12-28 05:12:56 UTC] 6.0KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/pagerank/part-00002-2b699974-4968-48c1-b103-f158e9de9e0a-c000.snappy.parquet
+[2026-12-28 05:12:56 UTC] 6.1KiB STANDARD graphx_bench_random/snapshots/crm19_v1/analytics/pagerank/part-00003-2b699974-4968-48c1-b103-f158e9de9e0a-c000.snappy.parquet
+[2026-12-28 05:12:55 UTC]     0B STANDARD graphx_bench_random/snapshots/crm19_v1/vertex_id_map/_SUCCESS
+[2026-12-28 05:12:55 UTC] 6.0KiB STANDARD graphx_bench_random/snapshots/crm19_v1/vertex_id_map/part-00000-9339c666-588c-48bc-9ec3-88a1c896f3b4-c000.snappy.parquet
+[2026-12-28 05:12:55 UTC] 5.7KiB STANDARD graphx_bench_random/snapshots/crm19_v1/vertex_id_map/part-00001-9339c666-588c-48bc-9ec3-88a1c896f3b4-c000.snappy.parquet
+[2026-12-28 05:12:55 UTC] 5.9KiB STANDARD graphx_bench_random/snapshots/crm19_v1/vertex_id_map/part-00002-9339c666-588c-48bc-9ec3-88a1c896f3b4-c000.snappy.parquet
+[2026-12-28 05:12:55 UTC] 5.9KiB STANDARD graphx_bench_random/snapshots/crm19_v1/vertex_id_map/part-00003-9339c666-588c-48bc-9ec3-88a1c896f3b4-c000.snappy.parquet
+
+Total Size: 2.6 MiB
+Total Objects: 708
+=== checkpoints ===
+[2026-12-26 21:27:28 UTC] 1.5KiB STANDARD silver/saas_events/state/0/1/1.delta
+[2026-12-26 21:27:29 UTC]    46B STANDARD silver/saas_events/state/0/1/2.delta
+[2026-12-28 20:16:14 UTC] 3.9KiB STANDARD silver/saas_events/state/0/1/3.delta
+[2026-12-28 20:16:16 UTC]    46B STANDARD silver/saas_events/state/0/1/4.delta
+[2026-12-26 21:27:29 UTC] 1.2KiB STANDARD silver/saas_events/state/0/2/1.delta
+[2026-12-26 21:27:29 UTC]    46B STANDARD silver/saas_events/state/0/2/2.delta
+[2026-12-28 20:16:15 UTC] 3.6KiB STANDARD silver/saas_events/state/0/2/3.delta
+[2026-12-28 20:16:16 UTC]    46B STANDARD silver/saas_events/state/0/2/4.delta
+[2026-12-26 21:27:29 UTC] 1.4KiB STANDARD silver/saas_events/state/0/3/1.delta
+[2026-12-26 21:27:29 UTC]    46B STANDARD silver/saas_events/state/0/3/2.delta
+[2026-12-28 20:16:15 UTC] 3.5KiB STANDARD silver/saas_events/state/0/3/3.delta
+[2026-12-28 20:16:16 UTC]    46B STANDARD silver/saas_events/state/0/3/4.delta
+
+Total Size: 507 KiB
+Total Objects: 87
