@@ -25,4 +25,4 @@ This board records the official status of each implementation.
 | CRM-19 | GraphFrames & Graph Analytics | Done | [Plan](CRM-19/plan.md) | [Progress](CRM-19/progress.md) |
 | CRM-20 | GraphX & Distributed Graph Analytics | Done | [Plan](CRM-20/plan.md) | [Progress](CRM-20/progress.md) |
 | CRM-21 | Analytics Exporter & PostgreSQL Snapshot Integration | Done | [Plan](CRM-21/plan.md) | [Progress](CRM-21/progress.md) |
-| CRM-22 | Analytics API & Interactive Dashboards | In Progress | [Plan](CRM-22/plan.md) | [Progress](CRM-22/progress.md) |
+| CRM-22 | Analytics API & Interactive Dashboards | Done | [Plan](CRM-22/plan.md) | [Progress](CRM-22/progress.md) |
