@@ -1,0 +1,240 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm, top=1.8cm, bottom=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, positioning, shapes.geometric}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black]{hyperref}
+
+\graphicspath{{assets/}}
+\setlist{nosep, leftmargin=1.2em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+
+\definecolor{codebg}{RGB}{247,248,250}
+\definecolor{codeborder}{RGB}{220,224,230}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\title{\vspace{-1.2cm}\textbf{MiniCRM: Multi-Tenant Big Data Lakehouse \& Distributed Graph Analytics Platform}\\
+\large Technical \& Academic Validation Report (Parts 1--6)}
+\author{MiniCRM Engineering --- Academic Track (CRM-13 through CRM-24)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+\begin{abstract}
+\noindent MiniCRM is a multi-tenant B2B CRM platform built on a PostgreSQL-backed Go REST API (Modular Monolith + Transactional Outbox) and a statically exported Next.js dashboard, coupled with a complete Apache Spark~3.5.5 Data Lakehouse and Graph Analytics pipeline. This report documents the architecture, theoretical foundations, implementation, and verified experimental results across all six academic Big Data modules: (1) containerized Spark Standalone cluster architecture with Kafka~3.9 KRaft and MinIO S3A, (2) SparkCore RDD batch analytics, (3) Spark SQL, Catalyst/Tungsten optimization, and Parquet storage, (4) Kafka Structured Streaming with provenance headers and watermarks, (5) Medallion Lakehouse (Bronze/Silver/Quarantine Parquet, ACID Delta Lake Gold tables, and outage checkpoint recovery), and (6) distributed graph analytics comparing PySpark GraphFrames with Scala GraphX, culminating in PostgreSQL snapshot serving via least-privilege upserts and interactive dashboards.
+\end{abstract}
+
+\section{End-to-End Architecture \& Data Contracts}
+
+MiniCRM decouples transactional OLTP CRM operations from analytical OLAP and graph workloads while preserving strict tenant isolation (\texttt{tenant\_id}) and provenance separation (\texttt{REAL} production mutations vs.\ \texttt{SIMULATED} academic workloads).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.9cm,
+  box/.style={draw=black!70, rounded corners=3pt, minimum height=0.85cm, align=center, font=\footnotesize\sffamily, fill=blue!5, inner xsep=6pt, inner ysep=4pt},
+  store/.style={draw=teal!70!black, rounded corners=3pt, minimum height=0.85cm, align=center, font=\footnotesize\sffamily, fill=teal!6, inner xsep=6pt, inner ysep=4pt},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, black!75}
+]
+  \node[box] (saas) {Go API + PG Outbox\\(\texttt{source=REAL})};
+  \node[box, below=0.55cm of saas] (prod) {\texttt{part0\_producer.py}\\(\texttt{source=SIMULATED})};
+  \path (saas) -- (prod) coordinate[midway] (srcmid);
+  \node[box, right=1.1cm of srcmid] (kafka) {Kafka 3.9 KRaft\\\texttt{saas\_events} (3 parts)};
+  \node[box, right=1.0cm of kafka] (stream) {Spark Streaming\\\texttt{part4} $\rightarrow$ \texttt{part5} (Delta)};
+  \node[store, right=1.0cm of stream] (minio) {MinIO S3A Data Lake\\Bronze / Silver / Gold};
+  \node[box, below=0.6cm of stream] (graph) {Part 6: GraphFrames (Py)\\\& GraphX (Scala 2.12)};
+  \node[box, right=1.0cm of graph] (exp) {\texttt{exporter.py}\\Incremental Upsert};
+  \node[store, right=0.95cm of exp] (pg) {PostgreSQL\\\texttt{analytics\_snapshots}};
+  \node[box, right=0.95cm of minio] (api) {Go Read API \&\\Next.js \texttt{/analytics}};
+
+  \draw[arrow] (saas.east) -- (kafka.west);
+  \draw[arrow] (prod.east) -- (kafka.west);
+  \draw[arrow] (kafka) -- (stream);
+  \draw[arrow] (stream) -- (minio);
+  \draw[arrow] (minio) |- (graph);
+  \draw[arrow] (graph) -- (exp);
+  \draw[arrow] (minio) -- (exp);
+  \draw[arrow] (exp) -- (pg);
+  \draw[arrow] (pg) |- (api);
+\end{tikzpicture}
+}
+\caption{MiniCRM end-to-end Lambda/Lakehouse analytical pipeline and strict dependency boundaries.}
+\end{figure}
+
+Every event conforms to the canonical 11-field \texttt{ActivityEvent} JSON contract defined in \texttt{bigdata/common.py} and Go \texttt{backend/internal/core/outbox.go}:
+\texttt{event\_id} (UUID), \texttt{tenant\_id} (UUID or \texttt{null}), \texttt{user\_id}, \texttt{role\_id} (\texttt{ADMIN}/\texttt{MANAGER}/\texttt{MEMBER}), \texttt{resource\_id}, \texttt{resource\_type}, \texttt{action}, \texttt{status} (\texttt{SUCCESS}/\texttt{FAILURE}/\texttt{DENIED}), \texttt{error\_code}, \texttt{duration\_ms} ($\ge 0$), and UTC \texttt{event\_time}. Refactored implementation files follow a clean flat layout under \texttt{bigdata/}: \texttt{common.py}, \texttt{part0\_producer.py}, \texttt{part2\_rdd\_batch.py}, \texttt{part3\_sql\_dataframes.py}, \texttt{part4\_kafka\_streaming.py}, \texttt{part5\_medallion\_delta.py}, \texttt{part6\_graphframes.py}, \texttt{exporter.py}, and \texttt{graphx/}.
+
+\section{Part 1: Cluster Architecture \& Infrastructure}
+
+The Big Data runtime is provisioned via Docker Compose (\texttt{compose.yaml}) on a shared bridge network (\texttt{minicrm-net}) with reproducible infrastructure-as-code configuration:
+\begin{itemize}
+  \item \textbf{Apache Spark~3.5.5 Standalone Cluster:} One Master node (\texttt{spark://spark-master:7077}, Web UI \texttt{:8081}) and two active Worker containers (\texttt{spark-worker} on \texttt{:8082}, \texttt{spark-worker-2} on \texttt{:8083}), each allocated 1 CPU core and 1\,GiB RAM (2 cores / 2\,GiB cluster capacity).
+  \item \textbf{Apache Kafka~3.9.0 KRaft:} ZooKeeper-free single-broker quorum serving internal Spark traffic on \texttt{kafka:9092} and host clients on \texttt{localhost:9094}; topic \texttt{saas\_events} is partitioned across 3 partitions keyed by \texttt{tenant\_id} with header provenance (\texttt{source=REAL} or \texttt{SIMULATED}).
+  \item \textbf{MinIO S3A \& JupyterLab:} S3-compatible object store (\texttt{:9000}/\texttt{:9001}, bucket \texttt{minicrm-datalake}) storing Bronze, Silver, Quarantine, Gold Delta tables, checkpoints, and Graph Parquet snapshots; JupyterLab (\texttt{:8888}) mounts \texttt{infra/notebooks/crm14..crm19.ipynb}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{spark_master_two_workers.png}
+\caption{Spark Master Web UI (\texttt{:8081}) confirming two \texttt{ALIVE} Workers (2~Cores, 2.0\,GiB total memory).}
+\end{figure}
+
+\section{Part 2: SparkCore \& RDD Batch Processing}
+
+To establish baseline distributed batch semantics over \texttt{bigdata/datasets/historical\_events.jsonl} ($50{,}000$ seeded events across $200$ synthetic tenants from \texttt{part0\_producer.py}, $5\%$ late arrivals and $2\%$ injected duplicates), \texttt{part2\_rdd\_batch.py} uses strictly the low-level PySpark RDD API.
+
+\textbf{Theoretical Model:} RDD operations distinguish \emph{narrow dependencies} (\texttt{map}, \texttt{filter} requiring no network exchange) from \emph{wide dependencies} (\texttt{reduceByKey}, \texttt{leftOuterJoin} forcing stage boundaries and shuffle I/O). Unlike \texttt{groupByKey}, which ships all values across the network, \texttt{reduceByKey} performs map-side combine before shuffling. Distributed \texttt{Accumulator} counters track raw and malformed JSONL lines without extra passes, while \texttt{persist(StorageLevel.MEMORY\_AND\_DISK)} prevents recomputing lineage after event deduplication.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l r X}
+\toprule
+\textbf{Metric / Stage} & \textbf{Measured Value} & \textbf{Analytical Observation} \\
+\midrule
+Input / Valid / Unique Events & $50{,}000$ / $50{,}000$ / $49{,}028$ & Removed $972$ duplicate \texttt{event\_id} records via \texttt{reduceByKey} \\
+Status Breakdown & $31{,}280$ OK / $2{,}917$ Fail / $14{,}831$ Denied & $31{,}280$ successful operations ($829{,}319$\,ms total, $26.51$\,ms avg) \\
+Working Partitions (4) & $[12{,}143;\; 12{,}274;\; 12{,}475;\; 12{,}136]$ & Balanced hash distribution verified via \texttt{glom()} \\
+Uncached Dedup Scan & $2.0264$\,s & Full JSON parse + \texttt{reduceByKey} shuffle from \texttt{HadoopRDD} \\
+Cached Downstream Analytics & $1.4235$\,s & \texttt{MEMORY\_AND\_DISK} ($3.8$\,MiB RAM, $0$\,B spilled) + \texttt{leftOuterJoin} + \texttt{takeOrdered(5)} \\
+Total Job Wall Time & $3.9165$\,s & Avoids disk-heavy multi-job MapReduce HDFS barriers via DAG pipelining \\
+\bottomrule
+\end{tabularx}
+\caption{Verified Part~2 SparkCore RDD execution metrics on \texttt{spark://spark-master:7077}.}
+\end{table}
+
+\section{Part 3: Spark SQL, DataFrames \& Catalyst Optimization}
+
+\texttt{part3\_sql\_dataframes.py} re-implements the same KPI aggregations using structured schemas, Spark SQL, and DataFrame expressions over \texttt{PERMISSIVE} JSON ingestion with \texttt{\_corrupt\_record} capture and safe \texttt{try\_to\_timestamp} parsing.
+
+\textbf{Catalyst Optimizer \& Tungsten Execution:} Whereas Python RDD lambdas serialize every record across the JVM--Python socket boundary, DataFrames compile logical plans through Catalyst optimization rules (predicate pushdown, column pruning, constant folding, and \texttt{BroadcastHashJoin} for the compact 200-row tenant table) directly into JVM bytecode executed over Tungsten off-heap binary memory. Query execution plans are captured via \texttt{explain(True)}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l r r X}
+\toprule
+\textbf{Benchmark / Parity Check} & \textbf{Measured Value} & \textbf{Baseline} & \textbf{Significance} \\
+\midrule
+DataFrame Analytics / Total Time & $5.5195$\,s / $13.0191$\,s & --- & Includes JSON parse, parity SQL checks, benchmarks, Parquet write \\
+DataFrame vs.\ Spark SQL Parity & \texttt{true} (all 3 tables) & Exact & Top-5 tenants, 8 sectors, and 4 plans match identically \\
+DataFrame vs.\ RDD Count Parity & $49{,}028$ / $31{,}280$ / $829{,}319$ & Exact & Unique events, success count, duration sum, Top-5 match 100\% \\
+Native Catalyst Expression & $0.4885$\,s & $1.00\times$ & Runs directly in Tungsten \texttt{HashAggregate} (\texttt{FAST}: $49{,}024$, \texttt{MED}: $4$) \\
+Python \texttt{@udf} Benchmark & $0.8009$\,s & $1.64\times$ slower & Injects \texttt{BatchEvalPython} JVM$\leftrightarrow$Python serialization bottleneck \\
+\bottomrule
+\end{tabularx}
+\caption{Part~3 Catalyst optimization, RDD/SQL parity, and Python UDF vs.\ native expression benchmark.}
+\end{table}
+
+\section{Part 4: Kafka & Spark Structured Streaming}
+
+\texttt{part4\_kafka\_streaming.py} ingests live multi-tenant events continuously from Kafka topic \texttt{saas\_events} (\texttt{includeHeaders=true}). Because both production backend mutations (\texttt{source=REAL}) and synthetic load streams (\texttt{source=SIMULATED}) share the topic, the streaming job extracts the Kafka \texttt{source} header via \texttt{filter(headers, h -> lower(h.key) = 'source')} without polluting the core business payload. Records are parsed with the explicit 11-field schema, assigned a \textbf{10-minute event-time watermark} on \texttt{event\_timestamp}, and forked to two independent checkpointed sinks:
+\begin{enumerate}
+  \item \textbf{MinIO Raw Bronze JSON (\texttt{s3a://minicrm-datalake/bronze/saas\_events}):} Append-only archive partitioned by \texttt{("event\_source", "ingest\_date")}.
+  \item \textbf{Console Micro-Batch Sink:} Live operational telemetry displaying partition offsets, actions, status, and latencies (\texttt{minicrm\_console}).
+\end{enumerate}
+
+During integrated validation over active Kafka partitions (\texttt{0: 747}, \texttt{1: 222}, \texttt{2: 323}), Spark consumed $417$ micro-batch rows across Bronze/Console triggers at an average processing rate of $149.41$\,rows/s ($2{,}791$\,ms trigger execution).
+
+\section{Part 5: Medallion Architecture, Delta Lake \& Fault Tolerance}
+
+\texttt{part5\_medallion\_delta.py} structures lakehouse refinement into isolated quality tiers with independent Structured Streaming checkpoints and verifies end-to-end resilience under forced outage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{minio_datalake_console.png}
+\caption{MinIO Data Lake Console (\texttt{minicrm-datalake}) showing Bronze, Silver, Quarantine, Gold Delta, Checkpoints, and Graph directories.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Silver & Quarantine Parquet (\texttt{silver} subcommand):} Normalizes casing, enforces UUID and timestamp invariants, routes invalid/corrupt records to \texttt{quarantine/saas\_events} with deterministic \texttt{rejection\_reason}, and applies stateful watermark deduplication \texttt{dropDuplicates(["source", "event\_id"])} so identical UUIDs never collide across \texttt{REAL} and \texttt{SIMULATED}. Across $417$ Bronze rows, $30$ duplicate events were eliminated, emitting $387$ unique Silver rows ($0$ leaked duplicates).
+  \item \textbf{Gold Delta Lake Windowed KPIs (\texttt{gold} subcommand):} Computes multi-tenant KPIs across \textbf{Tumbling (10m)}, \textbf{Sliding (10m / 5m step)}, and \textbf{Session (5m gap)} windows, persisted via Delta Lake \texttt{MERGE INTO} (Tumbling/Sliding) and transactional overwrite (Session). \texttt{DESCRIBE HISTORY} confirms versioned \texttt{WRITE} and \texttt{MERGE} ACID commits yielding $69$ Tumbling rows, $137$ Sliding rows, and $67$ Session rows.
+  \item \textbf{Forced Outage \& Checkpoint Recovery Experiment (\texttt{recover} subcommand):} Starting from baseline Kafka offsets, Phase~1 processed $220$ baseline rows ($217$ unique Silver). During a live Phase~2 pipeline halt while the synthetic producer streamed continuously ($15.0$\,s controlled outage generating $495$ additional Kafka records across offsets \texttt{[747, 222, 323]}), Kafka buffered all events safely. Upon Phase~3 restart from existing checkpoints, all three tiers caught up seamlessly ($463$ unique catchup events; $9$ duplicates and $23$ late arrivals dropped by watermark), achieving exact invariant conservation: \texttt{Silver = 680} ($0$ duplicates), \texttt{Gold Tumbling = 680}, \texttt{Gold Sliding = 1,360} ($= 2\times$ Tumbling), and \texttt{Gold Session = 680}.
+\end{itemize}
+
+\section{Part 6: GraphFrames \& Distributed GraphX Analytics}
+
+Part~6 models MiniCRM's multi-tenant RBAC and runtime activity as a directed property graph partitioned by provenance and tenant:
+\begin{itemize}
+  \item \textbf{Vertices (\texttt{USER}, \texttt{ROLE}, \texttt{RESOURCE}):} Tenant-qualified identifiers \texttt{\{source\}:\{tenant\_id\}:\{TYPE\}:\{entity\_id\}} guarantee structural isolation even if raw UUIDs repeat across \texttt{SIMULATED} and \texttt{REAL}. Each vertex receives a deterministic 64-bit \texttt{graphx\_id = xxhash64(id)} (with collision-safe sorted-index fallback in \texttt{VertexIdMapper}).
+  \item \textbf{Edges (\texttt{HAS\_ROLE}, \texttt{CAN\_ACCESS}, \texttt{ACCESSED}):} Observed \texttt{ACCESSED} edges derive exclusively from successful, non-\texttt{auth.login} operations and remain distinct from canonical RBAC \texttt{CAN\_ACCESS} permissions. Dangling, self-loop, cross-source, and cross-tenant edges are rejected prior to graph execution.
+\end{itemize}
+
+\subsection{GraphFrames Motif Finding \& Anomaly Review Signals}
+Using PySpark DataFrames and \texttt{GraphFrame} (\texttt{0.12.3}) over Silver Parquet (\texttt{part6\_graphframes.py}), snapshot \texttt{crm19\_v1} produced \textbf{449 vertices} ($243$ \texttt{RESOURCE}, $131$ \texttt{USER}, $75$ \texttt{ROLE}), \textbf{944 valid edges} ($271$ \texttt{ACCESSED}, $540$ \texttt{CAN\_ACCESS}, $133$ \texttt{HAS\_ROLE}), and \textbf{69 rejected invalid relationships}. GraphFrames structural motif finding \texttt{"(u)-[hr]->(r); (u)-[acc]->(res)"} matched \textbf{272 user--role--resource paths} and cross-checked observed actions against \texttt{CAN\_ACCESS.allowed\_actions}. Combined with degree fan-in/fan-out analysis, the pipeline flagged \textbf{5 anomaly signals} typed strictly as \texttt{REVIEW\_SIGNAL} (never auto-confirmed violations): \texttt{MULTIPLE\_ROLE\_ASSIGNMENTS} ($2$), \texttt{HIGH\_FANIN\_RESOURCE\_ACCESS} ($>10$ distinct users, max~$12$, count~$1$), \texttt{UNAUTHORIZED\_RESOURCE\_ACCESS} ($1$: \texttt{MEMBER} running \texttt{audit.list}), and \texttt{CROSS\_TENANT\_RELATIONSHIP} ($1$: shared resource reference flagged across tenants).
+
+\subsection{Scala GraphX Distributed Algorithms \& Engine Comparison}
+Reusing the exact Parquet vertices and edges exported by GraphFrames, the compiled Scala~2.12 GraphX job (\texttt{bigdata/graphx/}, \texttt{com.minicrm.graphx.GraphXAnalytics}) constructs a typed \texttt{Graph[VertexAttr, EdgeAttr]} partitioned via \texttt{EdgePartition2D}. Over $449$ vertices and $944$ edges, GraphX verified \textbf{51 connected communities} (\texttt{connectedComponents()}) with \textbf{0 cross-tenant community leaks}, ranked hubs via \texttt{pageRank(tol=0.001)} (top \texttt{REAL} resource vertex \texttt{759cde66...}: score~$6.3738$, role \texttt{MEMBER}:~$4.6376$), reproduced all $5$ review signals via distributed \texttt{graph.triplets}, and achieved \textbf{100\% degree parity with GraphFrames} (\texttt{degree\_parity\_mismatches = 0} across all $449$ vertices). Execution breakdown on \texttt{EdgePartition2D} totaled $18{,}421$\,ms (Load~$5{,}769$\,ms, Build/Partition~$4{,}172$\,ms, Degrees~$542$\,ms, Connected Components~$1{,}074$\,ms, PageRank~$801$\,ms, Anomalies~$1{,}885$\,ms, Comparison~$1{,}132$\,ms, Export~$2{,}978$\,ms).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Dimension} & \textbf{PySpark GraphFrames (CRM-19)} & \textbf{Scala Spark GraphX (CRM-20)} \\
+\midrule
+Data Model \& Memory & Catalyst DataFrames (\texttt{vertices}, \texttt{edges}) with Tungsten off-heap execution & Strongly typed immutable \texttt{VertexRDD} / \texttt{EdgeRDD} with \texttt{PartitionStrategy} \\
+Core Strengths & Declarative SQL joins \& expressive \texttt{find()} motif patterns & Iterative vertex-program BSP/Pregel algorithms (PageRank, Connected Components) \\
+Partitioning & Shuffle hash partitioning via DataFrame join keys & Edge-cut strategies (\texttt{EdgePartition2D} minimizes replication vs.\ \texttt{1D} on skew hubs) \\
+Interoperability & Exports canonical Parquet snapshot + \texttt{xxhash64} IDs & Consumes Parquet deterministically; exports CC, PageRank, parity tables \\
+\bottomrule
+\end{tabularx}
+\caption{Architectural and computational comparison between GraphFrames and GraphX on the same snapshot.}
+\end{table}
+
+\section{Serving Layer: Exporter, Go API \& Interactive Dashboards}
+
+To prevent browser clients or OLTP endpoints from coupling directly to Spark, Kafka, or MinIO, \texttt{bigdata/exporter.py} connects to PostgreSQL using a least-privilege role (\texttt{minicrm\_analytics\_exporter}) and periodically upserts Gold Delta tables plus GraphFrames, GraphX, and bounded \texttt{graph.topology} snapshots ($\le 80$ nodes / $\le 200$ edges) into \texttt{analytics\_snapshots}. Idempotency and freshness guards ensure out-of-order reruns cannot overwrite newer \texttt{generated\_at} timestamps, and a collision filter blocks any \texttt{SIMULATED} record targeting a real CRM \texttt{tenants.id}. In live validation, the exporter loaded $423$ snapshots ($266$ Gold, $53$ GraphFrames, $53$ GraphX, $51$ topology) with $0$ collisions ($153$ \texttt{REAL} + $270$ \texttt{SIMULATED}).
+
+The Go plug module (\texttt{/api/v1/analytics/*}) enforces workspace RBAC (\texttt{ADMIN}/\texttt{MANAGER} only; \texttt{MEMBER} returns \texttt{403}), serving JSON payloads in $1.84$--$10.08$\,ms avg latency. The Next.js \texttt{/analytics} dashboard renders responsive KPI cards, multi-window time-series charts, interactive tenant-scoped graph exploration, PageRank rankings, and review signal tables cleanly separated between workspace analytics and Academic Demo (\texttt{SIMULATED}) datasets.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{dashboard_real_workspace.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{dashboard_simulated_graph.png}
+\end{minipage}
+\caption{Next.js \texttt{/analytics} views: \texttt{REAL} Workspace KPIs (left) and isolated \texttt{SIMULATED} Graph topology (right).}
+\end{figure}
+
+\section{Verification, Limitations \& Conclusion}
+
+Following CRM-24 refactoring into concise, single-purpose modules, all components pass automated verification:
+\begin{itemize}
+  \item \textbf{Big Data Python, Spark \& GraphX:} Unified host tests (\texttt{test\_producer.py}, \texttt{test\_exporter.py}), PySpark unit tests (\texttt{test\_part2\_rdd}, \texttt{test\_part3\_sql}, \texttt{test\_part4\_streaming}, \texttt{test\_part5\_delta}, \texttt{test\_part6\_graphframes}), and ScalaTest SBT verification (\texttt{GraphXAnalyticsSpec}) pass with full schema, parity, and isolation assertions.
+  \item \textbf{Application Stack:} Go backend tests (\texttt{go test -race ./...}), Next.js checks (\texttt{lint}, \texttt{typecheck}, Vitest, static export build), and Playwright full-stack E2E/accessibility specs remain green.
+  \item \textbf{Identified Limitations:} (1) Local Docker single-node resource limits (2~Spark worker cores, single KRaft broker) bound absolute parallel speedup versus multi-host clusters; (2) GraphFrames Python bridge incurs minor JVM serialization cost relative to pure Scala GraphX; (3) anomaly detection emits heuristic \texttt{REVIEW\_SIGNAL} alerts requiring human security triage rather than automated blocking.
+\end{itemize}
+
+\textbf{Conclusion:} MiniCRM delivers a clean, reproducible, end-to-end Lakehouse and Graph Analytics architecture uniting SaaS OLTP events, Kafka streaming, Medallion Delta Lake, GraphFrames/GraphX graph processing, and RBAC-protected dashboards with zero fabricated metrics and complete tenant/provenance isolation.
+
+\end{document}

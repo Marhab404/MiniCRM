@@ -33,7 +33,7 @@ Keep 4 browser tabs open:
 4. Start a short synthetic `SIMULATED` burst (5s at 40 ev/s) so both `REAL` and `SIMULATED` streams sit on `saas_events`:
 
    ```sh
-   PYTHONPATH=bigdata bigdata/producer/.venv/bin/python -m producer.main stream --brokers localhost:9094 --topic saas_events --rate 40 --duration 5
+   bigdata/.venv/bin/python bigdata/part0_producer.py stream --brokers localhost:9094 --topic saas_events --rate 40 --duration 5
    ```
 
 ### Segment 2 (2:30 – 5:30): Structured Streaming, Medallion Delta Lake & Checkpoint Recovery
@@ -44,12 +44,12 @@ Keep 4 browser tabs open:
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/streaming/pipeline.py --available-now
+     /opt/minicrm/bigdata/part4_kafka_streaming.py --available-now
 
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/streaming/bronze_to_silver.py --available-now
+     /opt/minicrm/bigdata/part5_medallion_delta.py silver --available-now
    ```
 
    Point out the console micro-batch table, 10-minute watermark deduplication, and `REAL` vs `SIMULATED` partition isolation.
@@ -59,30 +59,30 @@ Keep 4 browser tabs open:
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4,io.delta:delta-spark_2.12:3.3.3 \
-     /opt/minicrm/bigdata/streaming/gold_aggregations.py --available-now
+     /opt/minicrm/bigdata/part5_medallion_delta.py gold --available-now
    ```
 
-   Highlight `MERGE` operations in `kpi_tumbling_10m` and `kpi_sliding_10m_5m`, plus `MinIO Console (:9001)` showing `bronze/`, `silver/`, `quarantine/`, `gold/`, and `checkpoints/`. (Optionally reference `recovery_experiment.py` verifying zero duplicates across outage/restart).
+   Highlight `MERGE` operations in `kpi_tumbling_10m` and `kpi_sliding_10m_5m`, plus `MinIO Console (:9001)` showing `bronze/`, `silver/`, `quarantine/`, `gold/`, and `checkpoints/`. (Optionally reference `part5_medallion_delta.py recover` verifying zero duplicates across outage/restart).
 
 ### Segment 3 (5:30 – 8:00): GraphFrames Motifs & GraphX Distributed Algorithms
 
-1. Execute GraphFrames (`graph_analytics.py`) and Scala GraphX (`GraphXAnalytics --partition-strategy EdgePartition2D --demo`):
+1. Execute GraphFrames (`part6_graphframes.py`) and Scala GraphX (`GraphXAnalytics --partition-strategy EdgePartition2D --demo`):
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages io.graphframes:graphframes-spark3_2.12:0.12.3,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/graphs/graphframes/graph_analytics.py --snapshot-id crm19_v1
+     /opt/minicrm/bigdata/part6_graphframes.py --snapshot-id crm19_v1
 
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --class com.minicrm.graphx.GraphXAnalytics --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/graphs/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
+     /opt/minicrm/bigdata/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
      --snapshot-id crm19_v1 --partition-strategy EdgePartition2D --demo
    ```
 
    Highlight:
-   - GraphFrames motifs (`(u)-[e1]->(role); (role)-[e2]->(res)`), rejected cross-tenant relationships, and `REVIEW_SIGNAL` anomaly flags.
+   - GraphFrames motifs (`(u)-[hr]->(r); (u)-[acc]->(res)`), rejected cross-tenant relationships, and `REVIEW_SIGNAL` anomaly flags.
    - GraphX `PageRank`, `connectedComponents()`, `0` cross-tenant component leaks, and `degree_parity_mismatches = 0` against GraphFrames.
 
 ### Segment 4 (8:00 – 10:00): Exporter -> PostgreSQL -> Go Analytics API -> Next.js Dashboards
@@ -90,8 +90,8 @@ Keep 4 browser tabs open:
 1. Run incremental PostgreSQL snapshot export:
 
    ```sh
-   set -a && . ./bigdata/export/.env.example && set +a
-   bigdata/export/.venv/bin/python -m bigdata.export.exporter --once
+   set -a && . ./bigdata/.env.example && set +a
+   bigdata/.venv/bin/python bigdata/exporter.py --once
    ```
 
 2. Open **`http://localhost:3000/analytics`** as Workspace `ADMIN`:
