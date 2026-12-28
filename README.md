@@ -145,6 +145,5 @@ See [bigdata/README.md](bigdata/README.md) for the full 6-part schema, algorithm
 ## Verification & Academic Deliverables
 
 - **Test & Verification Matrix:** See [Development Guide](docs/foundation/development.md#verification-commands) for the full backend, frontend, Playwright E2E + accessibility (`axe-core`), Spark batch/streaming/Delta/GraphFrames, GraphX, and exporter test commands.
-- **10-Minute Academic Demo Script:** [CRM-23 Demo Guide](docs/implementations/CRM-23/demo_guide.md).
 - **Overleaf Academic Report (`<= 10` pages):** [docs/rapport/rapport.tex](docs/rapport/rapport.tex) with collected assets under [`docs/rapport/assets/`](docs/rapport/assets/).
 - **Technical Documentation:** Start with [Documentation Guide](GUIDE.md), [Architecture Specification](docs/foundation/architecture.md), and the [Implementation Board](docs/implementations/board.md).
