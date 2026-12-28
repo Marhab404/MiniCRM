@@ -116,6 +116,14 @@ function buildGraphPayload(source: "REAL" | "SIMULATED", tenantId: string) {
   };
 }
 
+function pressButton(element: HTMLElement) {
+  fireEvent.pointerDown(element, { pointerType: "mouse", button: 0 });
+  fireEvent.mouseDown(element, { button: 0 });
+  fireEvent.pointerUp(element, { pointerType: "mouse", button: 0 });
+  fireEvent.mouseUp(element, { button: 0 });
+  fireEvent.click(element);
+}
+
 describe("analytics plug", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -200,9 +208,13 @@ describe("analytics plug", () => {
       expect(screen.getAllByText("Real Admin").length).toBeGreaterThan(0);
     });
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Academic Demo (SIMULATED)" }),
-    );
+    const demoButton = screen.getByRole("button", {
+      name: "Academic Demo (SIMULATED)",
+    });
+    await waitFor(() => {
+      expect(demoButton).toBeEnabled();
+    });
+    pressButton(demoButton);
 
     await waitFor(() => {
       expect(screen.getByText("SIMULATED Academic Demo")).toBeInTheDocument();

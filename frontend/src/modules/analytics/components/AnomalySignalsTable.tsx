@@ -52,14 +52,28 @@ export function AnomalySignalsTable({ anomalies }: AnomalySignalsTableProps) {
           <Table>
             <Table.ScrollContainer>
               <Table.Content aria-label="Graph anomaly review signals">
-                <Table.Header>
-                  <Table.Column isRowHeader>Signal Type</Table.Column>
-                  <Table.Column>Engine</Table.Column>
-                  <Table.Column>Classification</Table.Column>
-                  <Table.Column>Severity</Table.Column>
-                  <Table.Column>Entity / Vertex</Table.Column>
-                  <Table.Column>Metric</Table.Column>
-                  <Table.Column>Details</Table.Column>
+                <Table.Header className="text-[var(--crm-ink)]">
+                  <Table.Column isRowHeader className="text-[var(--crm-ink)]">
+                    Signal Type
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Engine
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Classification
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Severity
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Entity / Vertex
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Metric
+                  </Table.Column>
+                  <Table.Column className="text-[var(--crm-ink)]">
+                    Details
+                  </Table.Column>
                 </Table.Header>
                 <Table.Body>
                   {anomalies.map((signal) => (
