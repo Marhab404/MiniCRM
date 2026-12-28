@@ -463,17 +463,144 @@ def read_graphx_snapshots(config: ExporterConfig) -> Tuple[List[AnalyticsSnapsho
     return snapshots + anom_snaps, skipped + anom_skipped
 
 
+def read_graph_topology_snapshots(
+    config: ExporterConfig,
+    *,
+    max_nodes: int = 80,
+    max_edges: int = 200,
+) -> Tuple[List[AnalyticsSnapshot], int]:
+    """Build bounded tenant-scoped graph.topology snapshots from GraphFrames & GraphX outputs."""
+    snap_id = config.graph_snapshot_id
+    gf_snap = f"{config.graphframes_base_path.rstrip('/')}/snapshots/{snap_id}"
+    gx_snap = f"{config.graphx_base_path.rstrip('/')}/snapshots/{snap_id}/analytics"
+
+    v_rows, v_ts = _read_parquet_rows(f"{gf_snap}/vertices", config)
+    e_rows, e_ts = _read_parquet_rows(f"{gf_snap}/edges", config)
+    if not v_rows:
+        return [], 0
+
+    deg_rows, deg_ts = _read_parquet_rows(f"{gf_snap}/analytics/degrees", config)
+    cc_rows, cc_ts = _read_parquet_rows(f"{gx_snap}/connected_components", config)
+    pr_rows, pr_ts = _read_parquet_rows(f"{gx_snap}/pagerank", config)
+
+    timestamps = [ts for ts in (v_ts, e_ts, deg_ts, cc_ts, pr_ts) if ts is not None]
+    gen_ts = max(timestamps) if timestamps else datetime.now(timezone.utc)
+
+    deg_by_id = {str(r["id"]): r for r in deg_rows if r.get("id")}
+    cc_by_id = {str(r["id"]): r for r in cc_rows if r.get("id")}
+    pr_by_id = {str(r["id"]): r for r in pr_rows if r.get("id")}
+
+    v_by_scope: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
+    skipped = 0
+    for r in v_rows:
+        tid = _safe_tenant(r.get("tenant_id"))
+        source = str(r.get("source") or "").strip().upper()
+        if tid is None or source not in ("REAL", "SIMULATED"):
+            skipped += 1
+            continue
+        v_by_scope[(source, tid)].append(r)
+
+    e_by_scope: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
+    for r in e_rows:
+        tid = _safe_tenant(r.get("tenant_id"))
+        source = str(r.get("source") or "").strip().upper()
+        if tid is not None and source in ("REAL", "SIMULATED"):
+            e_by_scope[(source, tid)].append(r)
+
+    snapshots: List[AnalyticsSnapshot] = []
+    for (source, tid), raw_nodes in sorted(v_by_scope.items()):
+        enriched_nodes = []
+        resource_types = set()
+        for v in raw_nodes:
+            vid = str(v["id"])
+            deg = deg_by_id.get(vid, {})
+            cc = cc_by_id.get(vid, {})
+            pr = pr_by_id.get(vid, {})
+            rtype = v.get("resource_type")
+            if rtype:
+                resource_types.add(str(rtype))
+            enriched_nodes.append(
+                {
+                    "id": vid,
+                    "vertex_type": str(v.get("vertex_type") or "UNKNOWN"),
+                    "entity_id": str(v.get("entity_id") or ""),
+                    "resource_type": str(rtype) if rtype else None,
+                    "label": str(v.get("label") or v.get("entity_id") or vid),
+                    "in_degree": int(deg.get("in_degree") or 0),
+                    "out_degree": int(deg.get("out_degree") or 0),
+                    "degree": int(deg.get("degree") or 0),
+                    "accessed_distinct_users": int(deg.get("accessed_distinct_users") or 0),
+                    "assigned_role_count": int(deg.get("assigned_role_count") or 0),
+                    "component_id": str(cc["component_id"]) if cc.get("component_id") is not None else None,
+                    "pagerank_score": round(float(pr.get("pagerank_score") or 0.0), 6),
+                }
+            )
+
+        enriched_nodes.sort(key=lambda n: (-n["degree"], -n["pagerank_score"], n["id"]))
+        selected_nodes = enriched_nodes[:max_nodes]
+        selected_ids = {n["id"] for n in selected_nodes}
+
+        raw_edges = e_by_scope.get((source, tid), [])
+        selected_edges = []
+        actions = set()
+        for e in raw_edges:
+            src = str(e.get("src") or "")
+            dst = str(e.get("dst") or "")
+            edge_actions = [str(a) for a in (e.get("actions") or []) if a]
+            allowed_actions = [str(a) for a in (e.get("allowed_actions") or []) if a]
+            actions.update(edge_actions)
+            actions.update(allowed_actions)
+            if src in selected_ids and dst in selected_ids:
+                selected_edges.append(
+                    {
+                        "src": src,
+                        "dst": dst,
+                        "relationship": str(e.get("relationship") or ""),
+                        "is_authorized_edge": bool(e.get("is_authorized_edge")),
+                        "event_count": int(e.get("event_count") or 0),
+                        "actions": sorted(edge_actions or allowed_actions),
+                    }
+                )
+        selected_edges.sort(key=lambda e: (-e["event_count"], e["relationship"], e["src"], e["dst"]))
+        selected_edges = selected_edges[:max_edges]
+
+        snapshots.append(
+            AnalyticsSnapshot(
+                tenant_id=tid,
+                source=source,
+                metric_key="graph.topology",
+                window_start=SNAPSHOT_WINDOW_SENTINEL,
+                window_end=SNAPSHOT_WINDOW_SENTINEL,
+                metric_value={
+                    "snapshot_id": snap_id,
+                    "truncated": len(enriched_nodes) > len(selected_nodes) or len(raw_edges) > len(selected_edges),
+                    "total_nodes": len(enriched_nodes),
+                    "total_edges": len(raw_edges),
+                    "resource_types": sorted(resource_types),
+                    "actions": sorted(actions),
+                    "nodes": selected_nodes,
+                    "edges": selected_edges,
+                },
+                generated_at=gen_ts,
+            )
+        )
+
+    return snapshots, skipped
+
+
 def collect_all_snapshots(config: ExporterConfig) -> Tuple[List[AnalyticsSnapshot], Dict[str, Any]]:
     """Collect snapshots across Gold (CRM-18), GraphFrames (CRM-19), and GraphX (CRM-20)."""
     gold_snaps, gold_skipped = read_gold_snapshots(config)
     gf_snaps, gf_skipped = read_graphframes_snapshots(config)
     gx_snaps, gx_skipped = read_graphx_snapshots(config)
+    topo_snaps, topo_skipped = read_graph_topology_snapshots(config)
 
-    all_snaps = gold_snaps + gf_snaps + gx_snaps
+    all_snaps = gold_snaps + gf_snaps + gx_snaps + topo_snaps
     stats = {
         "gold_loaded": len(gold_snaps),
         "graphframes_loaded": len(gf_snaps),
         "graphx_loaded": len(gx_snaps),
-        "skipped_invalid_source_rows": gold_skipped + gf_skipped + gx_skipped,
+        "graph_topology_loaded": len(topo_snaps),
+        "skipped_invalid_source_rows": gold_skipped + gf_skipped + gx_skipped + topo_skipped,
     }
     return all_snaps, stats
