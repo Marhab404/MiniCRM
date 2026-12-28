@@ -1,0 +1,162 @@
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/.ivy2/cache
+The jars for the packages stored in: /tmp/.ivy2/jars
+org.apache.hadoop#hadoop-aws added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-c8641181-984c-4b96-b515-b53a425fa482;1.0
+	confs: [default]
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 79ms :: artifacts dl 3ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   3   |   0   |   0   |   0   ||   3   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-c8641181-984c-4b96-b515-b53a425fa482
+	confs: [default]
+	0 artifacts copied, 3 already retrieved (0kB/2ms)
+26/12/28 20:20:05 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/28 20:20:05 INFO SparkContext: Running Spark version 3.5.5
+26/12/28 20:20:05 INFO SparkContext: OS info Linux, 7.0.14-linuxkit, aarch64
+26/12/28 20:20:05 INFO SparkContext: Java version 11.0.26
+26/12/28 20:20:05 INFO ResourceUtils: ==============================================================
+26/12/28 20:20:05 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/28 20:20:05 INFO ResourceUtils: ==============================================================
+26/12/28 20:20:05 INFO SparkContext: Submitted application: MiniCRM-GraphX-Analytics
+26/12/28 20:20:05 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/28 20:20:05 INFO ResourceProfile: Limiting resource is cpu
+26/12/28 20:20:05 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/28 20:20:05 INFO SecurityManager: Changing view acls to: spark
+26/12/28 20:20:05 INFO SecurityManager: Changing modify acls to: spark
+26/12/28 20:20:05 INFO SecurityManager: Changing view acls groups to:
+26/12/28 20:20:05 INFO SecurityManager: Changing modify acls groups to:
+26/12/28 20:20:05 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark; groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY
+26/12/28 20:20:05 INFO Utils: Successfully started service 'sparkDriver' on port 34563.
+26/12/28 20:20:05 INFO SparkEnv: Registering MapOutputTracker
+26/12/28 20:20:05 INFO SparkEnv: Registering BlockManagerMaster
+26/12/28 20:20:05 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/28 20:20:05 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/28 20:20:05 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/28 20:20:05 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-5004b775-6f32-4f74-a7c7-a23a79e425b0
+26/12/28 20:20:05 INFO MemoryStore: MemoryStore started with capacity 434.4 MiB
+26/12/28 20:20:05 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/28 20:20:05 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/28 20:20:05 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/28 20:20:05 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar at spark://b0d5aaa2a949:34563/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar with timestamp 1798489205615
+26/12/28 20:20:05 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar at spark://b0d5aaa2a949:34563/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar with timestamp 1798489205615
+26/12/28 20:20:05 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar at spark://b0d5aaa2a949:34563/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar with timestamp 1798489205615
+26/12/28 20:20:05 INFO SparkContext: Added JAR file:/opt/minicrm/bigdata/graphs/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar at spark://b0d5aaa2a949:34563/jars/minicrm-graphx_2.12-0.1.0.jar with timestamp 1798489205615
+26/12/28 20:20:05 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/28 20:20:05 INFO TransportClientFactory: Successfully created connection to spark-master/172.19.0.3:7077 after 11 ms (0 ms spent in bootstraps)
+26/12/28 20:20:05 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261228202005-0012
+26/12/28 20:20:05 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261228202005-0012/0 on worker-20261227221919-172.19.0.5-36243 (172.19.0.5:36243) with 1 core(s)
+26/12/28 20:20:06 INFO StandaloneSchedulerBackend: Granted executor ID app-20261228202005-0012/0 on hostPort 172.19.0.5:36243 with 1 core(s), 1024.0 MiB RAM
+26/12/28 20:20:06 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261228202005-0012/1 on worker-20261228200627-172.19.0.8-44803 (172.19.0.8:44803) with 1 core(s)
+26/12/28 20:20:06 INFO StandaloneSchedulerBackend: Granted executor ID app-20261228202005-0012/1 on hostPort 172.19.0.8:44803 with 1 core(s), 1024.0 MiB RAM
+26/12/28 20:20:06 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 46297.
+26/12/28 20:20:06 INFO NettyBlockTransferService: Server created on b0d5aaa2a949:46297
+26/12/28 20:20:06 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/28 20:20:06 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, b0d5aaa2a949, 46297, None)
+26/12/28 20:20:06 INFO BlockManagerMasterEndpoint: Registering block manager b0d5aaa2a949:46297 with 434.4 MiB RAM, BlockManagerId(driver, b0d5aaa2a949, 46297, None)
+26/12/28 20:20:06 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, b0d5aaa2a949, 46297, None)
+26/12/28 20:20:06 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, b0d5aaa2a949, 46297, None)
+26/12/28 20:20:06 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261228202005-0012/1 is now RUNNING
+26/12/28 20:20:06 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261228202005-0012/0 is now RUNNING
+26/12/28 20:20:06 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/28 20:20:06 WARN MetricsConfig: Cannot locate configuration: tried hadoop-metrics2-s3a-file-system.properties,hadoop-metrics2.properties
+=== GraphX Top Influential Vertices (PageRank) ===
++---------+------------------------------------+-----------+------------------------------------+------------------+-------------------+
+|source   |tenant_id                           |vertex_type|entity_id                           |pagerank_score    |rank_in_tenant_type|
++---------+------------------------------------+-----------+------------------------------------+------------------+-------------------+
+|REAL     |23b8c1e9-3924-46de-beb1-3b9046685257|RESOURCE   |759cde66-bacf-43d0-8b1f-9163ce9ff57f|6.37375668119273  |1                  |
+|REAL     |23b8c1e9-3924-46de-beb1-3b9046685257|ROLE       |MEMBER                              |4.637592342638468 |1                  |
+|SIMULATED|118a9d29-2f92-4996-99f1-95d014822f53|ROLE       |MEMBER                              |3.6629600228942527|1                  |
+|REAL     |23b8c1e9-3924-46de-beb1-3b9046685257|RESOURCE   |8fadc1a6-06cb-4fb3-9a1d-e644815ef6d1|3.092816198885465 |2                  |
+|SIMULATED|26e133d5-cf72-422b-948d-5c7981cdb0da|RESOURCE   |c669d95c-a8f2-452a-9677-800c16b3b041|2.8668494646873426|1                  |
+|SIMULATED|e912b4bf-86a4-4ae4-9986-b4b270b7e868|ROLE       |MEMBER                              |2.5146308540867097|1                  |
+|SIMULATED|d627f04f-1b6b-4cae-ac3c-f24981092fed|ROLE       |ADMIN                               |2.4181326046070843|1                  |
+|SIMULATED|118a9d29-2f92-4996-99f1-95d014822f53|RESOURCE   |8babce3b-2628-4bfb-a767-dceab0e6a969|2.3017753335106494|1                  |
+|REAL     |2fd83580-926e-4f70-a56a-87a47798609d|RESOURCE   |2fd83580-926e-4f70-a56a-87a47798609d|2.03274272074783  |1                  |
+|SIMULATED|1d53434b-b881-49b9-ae27-0da702f06b90|ROLE       |MEMBER                              |2.0192731734246325|1                  |
++---------+------------------------------------+-----------+------------------------------------+------------------+-------------------+
+only showing top 10 rows
+
+=== GraphX Connected Communities Summary ===
++--------------------+---------+------------------------------------+-------+-----+-----+---------+
+|component_id        |source   |tenant_id                           |members|users|roles|resources|
++--------------------+---------+------------------------------------+-------+-----+-----+---------+
+|-8889427250222612920|SIMULATED|118a9d29-2f92-4996-99f1-95d014822f53|48     |19   |3    |26       |
+|-8882398544348814509|SIMULATED|1d53434b-b881-49b9-ae27-0da702f06b90|45     |11   |3    |31       |
+|-7733390051552802783|SIMULATED|0de051a6-69ca-47d2-b644-14fd8ae769ed|34     |7    |3    |24       |
+|-7146538151587392409|SIMULATED|e912b4bf-86a4-4ae4-9986-b4b270b7e868|33     |9    |3    |21       |
+|-8854152186565440512|SIMULATED|ce7ae7f6-3982-4cff-8f77-a665ac3c5640|22     |7    |3    |12       |
+|-8700402463654876686|SIMULATED|269cd696-236c-4b87-94a0-bccb8a476a87|22     |4    |3    |15       |
+|-8462626015595405192|REAL     |23b8c1e9-3924-46de-beb1-3b9046685257|19     |14   |2    |3        |
+|-7096034648567510006|SIMULATED|4639447b-2067-4dac-88bd-13d1b540b30e|17     |3    |2    |12       |
+|-9043890028772557516|SIMULATED|693dffbc-6c6f-4611-9ab3-3edf6e595ed3|14     |2    |2    |10       |
+|-8172919647065320281|SIMULATED|a003cd28-ca8f-4653-89af-18f843b9da13|13     |3    |2    |8        |
++--------------------+---------+------------------------------------+-------+-----+-----+---------+
+only showing top 10 rows
+
+=== GraphX Anomaly Review Signals ===
++----------------------------+--------------+--------+------+------------+---------------------------------------------------------------------------------+
+|signal_type                 |classification|severity|source|metric_value|details                                                                          |
++----------------------------+--------------+--------+------+------------+---------------------------------------------------------------------------------+
+|CROSS_TENANT_RELATIONSHIP   |REVIEW_SIGNAL |HIGH    |REAL  |2           |Resource company:8fadc1a6-06cb-4fb3-9a1d-e644815ef6d1 referenced across 2 tenants|
+|HIGH_FANIN_RESOURCE_ACCESS  |REVIEW_SIGNAL |MEDIUM  |REAL  |12          |Resource accessed by 12 distinct users (threshold > 10)                          |
+|MULTIPLE_ROLE_ASSIGNMENTS   |REVIEW_SIGNAL |MEDIUM  |REAL  |2           |User assigned 2 distinct roles in tenant                                         |
+|MULTIPLE_ROLE_ASSIGNMENTS   |REVIEW_SIGNAL |MEDIUM  |REAL  |2           |User assigned 2 distinct roles in tenant                                         |
+|UNAUTHORIZED_RESOURCE_ACCESS|REVIEW_SIGNAL |HIGH    |REAL  |1           |Roles [MEMBER] lack CAN_ACCESS for audit actions [audit.list]                    |
++----------------------------+--------------+--------+------+------------+---------------------------------------------------------------------------------+
+
+=== GraphX vs GraphFrames Degree Parity Sample ===
++-----------------------------------------------------------------------------------------------+----------------+---------------------+-----------------+----------------------+-------------+------------------+------------+
+|id                                                                                             |graphx_in_degree|graphframes_in_degree|graphx_out_degree|graphframes_out_degree|graphx_degree|graphframes_degree|degree_match|
++-----------------------------------------------------------------------------------------------+----------------+---------------------+-----------------+----------------------+-------------+------------------+------------+
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:RESOURCE:audit:23b8c1e9-3924-46de-beb1-3b9046685257  |2               |2                    |0                |0                     |2            |2                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:RESOURCE:company:8fadc1a6-06cb-4fb3-9a1d-e644815ef6d1|3               |3                    |0                |0                     |3            |3                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:RESOURCE:deal:759cde66-bacf-43d0-8b1f-9163ce9ff57f   |14              |14                   |0                |0                     |14           |14                |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:ROLE:ADMIN                                           |1               |1                    |3                |3                     |4            |4                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:ROLE:MEMBER                                          |14              |14                   |2                |2                     |16           |16                |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:USER:08efdc88-29ff-4673-9370-7195fb4345e0            |0               |0                    |2                |2                     |2            |2                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:USER:09298859-9ab4-4def-8f1c-4c1cc0ff2e82            |0               |0                    |3                |3                     |3            |3                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:USER:33efff27-c0cd-4353-8ba1-cc53a1bb5fb5            |0               |0                    |2                |2                     |2            |2                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:USER:3b80bdd8-a149-4ffb-8174-efe917653aa4            |0               |0                    |2                |2                     |2            |2                 |true        |
+|REAL:23b8c1e9-3924-46de-beb1-3b9046685257:USER:558f35d1-1307-4f4e-a0e9-a0858c675c83            |0               |0                    |2                |2                     |2            |2                 |true        |
++-----------------------------------------------------------------------------------------------+----------------+---------------------+-----------------+----------------------+-------------+------------------+------------+
+only showing top 10 rows
+
+=== GraphX Execution Timing (EdgePartition2D) === load=5769ms build=4172ms degrees=542ms cc=1074ms pagerank=801ms anomalies=1885ms compare=1132ms export=2978ms total=18421ms
+{
+  "snapshot_id": "crm19_v1",
+  "output_base": "s3a://minicrm-datalake/graphs/graphx/snapshots/crm19_v1",
+  "mapping_strategy": "crm19_xxhash64",
+  "partition_strategy": "EdgePartition2D",
+  "vertex_count": 449,
+  "edge_count": 944,
+  "rejected_edge_count": 0,
+  "vertex_partitions": 1,
+  "edge_partitions": 1,
+  "connected_component_count": 51,
+  "cross_tenant_component_leak_count": 0,
+  "anomaly_count": 5,
+  "comparison_row_count": 449,
+  "degree_parity_mismatches": 0,
+  "timings_ms": {
+    "load": 5769,
+    "build_partition": 4172,
+    "degrees": 542,
+    "connected_components": 1074,
+    "pagerank": 801,
+    "anomalies": 1885,
+    "comparison": 1132,
+    "export": 2978,
+    "total": 18421
+  }
+}

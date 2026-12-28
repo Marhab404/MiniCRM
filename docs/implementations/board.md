@@ -22,7 +22,9 @@ This board records the official status of each implementation.
 | CRM-15 | Spark DataFrames & SQL Analytics | Done | [Plan](CRM-15/plan.md) | [Progress](CRM-15/progress.md) |
 | CRM-16 | Kafka & Spark Structured Streaming | Done | [Plan](CRM-16/plan.md) | [Progress](CRM-16/progress.md) |
 | CRM-17 | Bronze & Silver Data Lake Processing | Done | [Plan](CRM-17/plan.md) | [Progress](CRM-17/progress.md) |
+| CRM-18 | Gold Aggregations, Delta Lake & Streaming Recovery | Done | [Plan](CRM-18/plan.md) | [Progress](CRM-18/progress.md) |
 | CRM-19 | GraphFrames & Graph Analytics | Done | [Plan](CRM-19/plan.md) | [Progress](CRM-19/progress.md) |
 | CRM-20 | GraphX & Distributed Graph Analytics | Done | [Plan](CRM-20/plan.md) | [Progress](CRM-20/progress.md) |
 | CRM-21 | Analytics Exporter & PostgreSQL Snapshot Integration | Done | [Plan](CRM-21/plan.md) | [Progress](CRM-21/progress.md) |
 | CRM-22 | Analytics API & Interactive Dashboards | Done | [Plan](CRM-22/plan.md) | [Progress](CRM-22/progress.md) |
+| CRM-23 | End-to-End Integration, Academic Validation & Project Finalization | Done | [Plan](CRM-23/plan.md) | [Progress](CRM-23/progress.md) |

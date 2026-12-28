@@ -77,3 +77,34 @@ def get_bronze_read_schema():
             StructField("ingest_date", StringType(), True),
         ]
     )
+
+
+def get_silver_read_schema():
+    """Return explicit Spark StructType matching CRM-17 Silver Parquet records and partitions."""
+    from pyspark.sql.types import DateType, IntegerType, LongType, StringType, StructField, StructType, TimestampType
+
+    return StructType(
+        [
+            StructField("event_id", StringType(), True),
+            StructField("user_id", StringType(), True),
+            StructField("role_id", StringType(), True),
+            StructField("resource_id", StringType(), True),
+            StructField("resource_type", StringType(), True),
+            StructField("action", StringType(), True),
+            StructField("status", StringType(), True),
+            StructField("error_code", StringType(), True),
+            StructField("duration_ms", LongType(), True),
+            StructField("event_time", StringType(), True),
+            StructField("event_timestamp", TimestampType(), True),
+            StructField("kafka_topic", StringType(), True),
+            StructField("kafka_partition", IntegerType(), True),
+            StructField("kafka_offset", LongType(), True),
+            StructField("kafka_timestamp", TimestampType(), True),
+            StructField("kafka_key", StringType(), True),
+            StructField("ingest_time", TimestampType(), True),
+            StructField("processed_at", TimestampType(), True),
+            StructField("source", StringType(), True),
+            StructField("tenant_id", StringType(), True),
+            StructField("event_date", DateType(), True),
+        ]
+    )

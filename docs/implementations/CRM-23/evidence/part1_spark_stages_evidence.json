@@ -1,0 +1,83 @@
+{
+  "application": {
+    "id": "app-20261228202239-0013",
+    "name": "CRM23-Stage-Evidence",
+    "attempts": [
+      {
+        "startTime": "2026-12-28T20:22:38.839GMT",
+        "endTime": "1969-12-31T23:59:59.999GMT",
+        "lastUpdated": "2026-12-28T20:22:38.839GMT",
+        "duration": 5210,
+        "sparkUser": "spark",
+        "completed": false,
+        "appSparkVersion": "3.5.5",
+        "startTimeEpoch": 1798489358839,
+        "endTimeEpoch": -1,
+        "lastUpdatedEpoch": 1798489358839
+      }
+    ]
+  },
+  "stage_count": 4,
+  "stages": [
+    {
+      "stageId": 3,
+      "name": "collect at <string>:6",
+      "status": "COMPLETE",
+      "numTasks": 1,
+      "executorRunTimeMs": 92,
+      "inputRecords": 0,
+      "shuffleWriteRecords": 0,
+      "shuffleReadRecords": 6
+    },
+    {
+      "stageId": 2,
+      "name": "collect at <string>:6",
+      "status": "SKIPPED",
+      "numTasks": 2,
+      "executorRunTimeMs": 0,
+      "inputRecords": 0,
+      "shuffleWriteRecords": 0,
+      "shuffleReadRecords": 0
+    },
+    {
+      "stageId": 1,
+      "name": "collect at <string>:6",
+      "status": "COMPLETE",
+      "numTasks": 2,
+      "executorRunTimeMs": 803,
+      "inputRecords": 50000,
+      "shuffleWriteRecords": 6,
+      "shuffleReadRecords": 0
+    },
+    {
+      "stageId": 0,
+      "name": "json at <unknown>:0",
+      "status": "COMPLETE",
+      "numTasks": 2,
+      "executorRunTimeMs": 1144,
+      "inputRecords": 50000,
+      "shuffleWriteRecords": 0,
+      "shuffleReadRecords": 0
+    }
+  ],
+  "executors": [
+    {
+      "id": "driver",
+      "hostPort": "b0d5aaa2a949:35519",
+      "totalTasks": 0,
+      "totalDurationMs": 5307
+    },
+    {
+      "id": "1",
+      "hostPort": "172.19.0.8:40989",
+      "totalTasks": 3,
+      "totalDurationMs": 1548
+    },
+    {
+      "id": "0",
+      "hostPort": "172.19.0.5:39519",
+      "totalTasks": 2,
+      "totalDurationMs": 1309
+    }
+  ]
+}

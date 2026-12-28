@@ -1,0 +1,14 @@
+{
+  "snapshot_id": "crm19_v1",
+  "incremental": true,
+  "gold_loaded": 266,
+  "graphframes_loaded": 53,
+  "graphx_loaded": 53,
+  "graph_topology_loaded": 51,
+  "skipped_invalid_source_rows": 9,
+  "attempted": 423,
+  "upserted": 423,
+  "stale_or_unchanged": 0,
+  "rejected_synthetic_collision": 0,
+  "skipped_by_watermark": 0
+}
