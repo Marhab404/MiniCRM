@@ -24,7 +24,8 @@
 - **GraphX & Distributed Graph Analytics (CRM-20):** Scala `2.12.18` / Spark `3.5.5` GraphX analytics project under `bigdata/graphs/graphx/` (`build.sbt`, `GraphXModels.scala`, `VertexIdMapper.scala`, `GraphXAnalytics.scala`, `examples/demo_queries.scala`, `GraphXAnalyticsSpec.scala`). Reuses CRM-19's deterministic Parquet snapshot (`s3a://minicrm-datalake/graphs/graphframes/snapshots/<snapshot_id>/`), verifies or deterministically assigns bijective `VertexId` (`Long`) mappings (`vertex_id_map/`), preserves `USER`/`ROLE`/`RESOURCE` vertices, `HAS_ROLE`/`CAN_ACCESS`/`ACCESSED` edges, and strict tenant/`REAL`-vs-`SIMULATED` isolation under configurable edge partitioning (`EdgePartition2D` default, `RandomVertexCut`, `CanonicalRandomVertexCut`, `EdgePartition1D`), runs GraphX `inDegrees`/`outDegrees`/`degrees`, `connectedComponents()`, `pageRank(tol)`, and anomaly detection (`REVIEW_SIGNAL`), verifies degree & anomaly parity against GraphFrames, records per-stage execution timings and partition counts, and exports deterministic Parquet outputs under `s3a://minicrm-datalake/graphs/graphx/snapshots/`.
 - **Analytics Exporter & PostgreSQL Snapshot Integration (CRM-21):** Versioned migration `000007_analytics_snapshots` adding PostgreSQL `analytics_snapshots` (`tenant_id`, `source`, `metric_key`, `window_start`, `window_end`, `metric_value` `JSONB`, `generated_at`, `exported_at`) and least-privilege role `minicrm_analytics_exporter` (`SELECT, INSERT, UPDATE` on `analytics_snapshots` + `SELECT (id)` on `tenants`), paired with standalone Python exporter under `bigdata/export/` (`contract.py`, `readers.py`, `db.py`, `exporter.py`, `tests/test_exporter.py`). Reads CRM-18 Gold Delta tables, CRM-19 GraphFrames Parquet, and CRM-20 GraphX Parquet from MinIO, rejects `SIMULATED` rows matching real CRM workspace IDs, enforces incremental watermarks and freshness-monotonic upserts (`WHERE EXCLUDED.generated_at > analytics_snapshots.generated_at`), and provides exponential-backoff retry recovery.
 - **Analytics API & Interactive Dashboards (CRM-22):** Read-only Go analytics CQRS module (`backend/internal/modules/analytics/`) and HTTP plug (`backend/internal/plugs/analytics/`) backed strictly by PostgreSQL `analytics_snapshots`, with `PermAnalyticsRead` (`analytics:read`) RBAC enforcement (`ADMIN`/`MANAGER`), separate workspace (`REAL`, `/api/v1/workspaces/current/analytics/{activity,graph}`) and synthetic academic demo (`SIMULATED`, `/api/v1/analytics/demo/{tenants,activity,graph}`) endpoints, `bigdata/export/` `graph.topology` snapshot export (`read_graph_topology_snapshots`), and Next.js `/analytics` dashboards (`frontend/src/modules/analytics/`, `frontend/src/plugs/analytics/`) powered by HeroUI, `recharts`, and an interactive tenant-scoped SVG vertex/edge explorer with window, date, source, resource type, action, status, freshness, stale-data, and auto-refresh controls.
-- **End-to-End Integration, Academic Validation & Project Finalization (CRM-23):** Added second Spark Worker (`spark-worker-2`, UI `:8083`) in [`compose.yaml`](../../compose.yaml), integrated CRM-18 Gold Delta pipeline into the validated baseline, executed full unit/integration/E2E test suites alongside live SaaS->Outbox->Kafka->Bronze/Silver/Gold Delta->GraphFrames/GraphX->PostgreSQL->Dashboard validation, archived reproducible benchmarks and screenshots under [`docs/implementations/CRM-23/evidence/`](../implementations/CRM-23/evidence/), finalized [`README.md`](../../README.md) and the 10-minute demo script ([`demo_guide.md`](../implementations/CRM-23/demo_guide.md)), and generated the 5-page (`<= 10`-page) validation report [`minicrm_academic_report.pdf`](../academic/minicrm_academic_report.pdf).
+- **End-to-End Integration, Academic Validation & Project Finalization (CRM-23):** Added second Spark Worker (`spark-worker-2`, UI `:8083`) in [`compose.yaml`](../../compose.yaml), integrated Gold Delta pipeline into the validated baseline, and executed full unit/integration/E2E test suites alongside live SaaS->Outbox->Kafka->Bronze/Silver/Gold Delta->GraphFrames/GraphX->PostgreSQL->Dashboard validation.
+- **Big Data Academic Refactoring & Overleaf Documentation (CRM-24):** Consolidated `bigdata/` into a flat 6-part structure (`common.py`, `part0_producer.py`, `part2_rdd_batch.py`, `part3_sql_dataframes.py`, `part4_kafka_streaming.py`, `part5_medallion_delta.py`, `part6_graphframes.py`, `exporter.py`, `graphx/`, unified `bigdata/tests/`, [bigdata/README.md](../../bigdata/README.md)), updated notebooks [`crm14..crm19`](../../infra/notebooks/crm14_spark_rdd_batch.ipynb), and packaged Overleaf LaTeX academic deliverables under [`docs/rapport/`](../rapport/rapport.tex).
 
 ## Local Setup and Running
 
@@ -70,89 +71,89 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 
    Opens at `http://localhost:3000` and verifies connectivity against `/api/v1/health`.
 
-6. **Synthetic Event Producer (`bigdata/producer/`):**
+6. **Synthetic Event Producer (`bigdata/part0_producer.py`):**
 
    ```sh
-   python3 -m venv bigdata/producer/.venv
-   bigdata/producer/.venv/bin/pip install -r bigdata/producer/requirements-dev.txt
-   bigdata/producer/.venv/bin/python bigdata/producer/main.py batch
-   KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/python bigdata/producer/main.py stream
+   python3 -m venv bigdata/.venv
+   bigdata/.venv/bin/pip install -r bigdata/requirements-dev.txt
+   bigdata/.venv/bin/python bigdata/part0_producer.py batch
+   KAFKA_BROKERS=localhost:9094 bigdata/.venv/bin/python bigdata/part0_producer.py stream
    ```
 
    Generates 200 synthetic tenants and 50,000+ historical JSONL events under `bigdata/datasets/` (gitignored), then streams `source=SIMULATED` events to `saas_events` at 20 events/sec.
 
-7. **Spark RDD Batch Processing (`bigdata/batch/`):**
+7. **Spark RDD Batch Processing (`bigdata/part2_rdd_batch.py`):**
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 \
-     /opt/minicrm/bigdata/batch/rdd_job.py --partitions 4 --top-n 5
+     /opt/minicrm/bigdata/part2_rdd_batch.py --partitions 4 --top-n 5
    ```
 
    Runs pure PySpark RDD ingestion, validation, deduplication, and Top-5 tenant aggregation across `spark-master`/`spark-worker`; inspect or re-execute [`crm14_spark_rdd_batch.ipynb`](../../infra/notebooks/crm14_spark_rdd_batch.ipynb) in JupyterLab (`http://localhost:8888`).
 
-8. **Spark DataFrames & SQL Analytics (`bigdata/batch/sql_analytics.py`):**
+8. **Spark DataFrames & SQL Analytics (`bigdata/part3_sql_dataframes.py`):**
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 \
-     /opt/minicrm/bigdata/batch/sql_analytics.py --top-n 5
+     /opt/minicrm/bigdata/part3_sql_dataframes.py --top-n 5
    ```
 
    Executes DataFrame API + Spark SQL analytics over `historical_events.jsonl` + `tenants.jsonl`, exports partitioned Parquet datasets to `bigdata/datasets/parquet/`, and verifies parity with [`crm15_spark_sql_analytics.ipynb`](../../infra/notebooks/crm15_spark_sql_analytics.ipynb).
 
-9. **Kafka & Spark Structured Streaming (`bigdata/streaming/pipeline.py`):**
+9. **Kafka & Spark Structured Streaming (`bigdata/part4_kafka_streaming.py`):**
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 \
      --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/streaming/pipeline.py --available-now --brokers kafka:9092 --topic saas_events
+     /opt/minicrm/bigdata/part4_kafka_streaming.py --available-now --brokers kafka:9092 --topic saas_events
    ```
 
    Consumes `saas_events` with Kafka headers (`REAL`/`SIMULATED`), applies a 10-minute event-time watermark, writes partitioned Raw Bronze JSON (`s3a://minicrm-datalake/bronze/saas_events`) alongside an independent console sink, and outputs micro-batch progress and Kafka offsets (omit `--available-now` for continuous 5-second `processingTime` execution); see [`crm16_kafka_structured_streaming.ipynb`](../../infra/notebooks/crm16_kafka_structured_streaming.ipynb).
 
-10. **Bronze-to-Silver Data Lake Processing (`bigdata/streaming/bronze_to_silver.py`):**
+10. **Bronze-to-Silver Data Lake Processing (`bigdata/part5_medallion_delta.py silver`):**
 
     ```sh
     docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
       --master spark://spark-master:7077 \
       --conf spark.jars.ivy=/tmp/.ivy2 \
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-      /opt/minicrm/bigdata/streaming/bronze_to_silver.py --available-now
+      /opt/minicrm/bigdata/part5_medallion_delta.py silver --available-now
     ```
 
-    Incrementally reads CRM-16 Raw Bronze JSON (`s3a://minicrm-datalake/bronze/saas_events`), validates and normalizes records, quarantines invalid/malformed records (`s3a://minicrm-datalake/quarantine/saas_events`), applies 10-minute watermark deduplication on `("source", "event_id")`, persists Silver Parquet partitioned by `("source", "tenant_id", "event_date")` (`s3a://minicrm-datalake/silver/saas_events`) with independent checkpoints, and outputs duplicate/rejection/throughput telemetry; see [`crm17_bronze_silver_datalake.ipynb`](../../infra/notebooks/crm17_bronze_silver_datalake.ipynb).
+    Incrementally reads Raw Bronze JSON (`s3a://minicrm-datalake/bronze/saas_events`), validates and normalizes records, quarantines invalid/malformed records (`s3a://minicrm-datalake/quarantine/saas_events`), applies 10-minute watermark deduplication on `("source", "event_id")`, persists Silver Parquet partitioned by `("source", "tenant_id", "event_date")` (`s3a://minicrm-datalake/silver/saas_events`) with independent checkpoints, and outputs duplicate/rejection/throughput telemetry; see [`crm17_bronze_silver_datalake.ipynb`](../../infra/notebooks/crm17_bronze_silver_datalake.ipynb).
 
-11. **Gold Aggregations & Delta Lake (`bigdata/streaming/gold_aggregations.py` & `recovery_experiment.py`):**
+11. **Gold Aggregations & Delta Lake (`bigdata/part5_medallion_delta.py gold` & `recover`):**
 
     ```sh
     docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
       --master spark://spark-master:7077 \
       --conf spark.jars.ivy=/tmp/.ivy2 \
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4,io.delta:delta-spark_2.12:3.3.3 \
-      /opt/minicrm/bigdata/streaming/gold_aggregations.py --available-now
+      /opt/minicrm/bigdata/part5_medallion_delta.py gold --available-now
     ```
 
-    Streams CRM-17 Silver Parquet (`s3a://minicrm-datalake/silver/saas_events`) into partitioned Delta Lake KPI tables (`gold/kpi_tumbling_10m`, `gold/kpi_sliding_10m_5m`, `gold/kpi_session_5m`) with independent checkpoints (`checkpoints/gold/*`). Run `recovery_experiment.py --outage-seconds 120` alongside continuous synthetic producer streaming (`bigdata/producer/main.py stream`) to verify Kafka offset recovery, duplicate prevention, and Delta Lake consistency across a 2-minute outage; see [`crm18_gold_delta_recovery.ipynb`](../../infra/notebooks/crm18_gold_delta_recovery.ipynb).
+    Streams Silver Parquet (`s3a://minicrm-datalake/silver/saas_events`) into partitioned Delta Lake KPI tables (`gold/kpi_tumbling_10m`, `gold/kpi_sliding_10m_5m`, `gold/kpi_session_5m`) with independent checkpoints (`checkpoints/gold/*`). Run `part5_medallion_delta.py recover --outage-seconds 120` alongside continuous producer streaming (`part0_producer.py stream`) to verify Kafka offset recovery, duplicate prevention, and Delta Lake consistency across a 2-minute outage; see [`crm18_gold_delta_recovery.ipynb`](../../infra/notebooks/crm18_gold_delta_recovery.ipynb).
 
-12. **GraphFrames & Graph Analytics (`bigdata/graphs/graphframes/graph_analytics.py`):**
+12. **GraphFrames & Graph Analytics (`bigdata/part6_graphframes.py`):**
 
     ```sh
     docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
       --master spark://spark-master:7077 \
       --conf spark.jars.ivy=/tmp/.ivy2 \
       --packages io.graphframes:graphframes-spark3_2.12:0.12.3,org.apache.hadoop:hadoop-aws:3.3.4 \
-      /opt/minicrm/bigdata/graphs/graphframes/graph_analytics.py --snapshot-id latest
+      /opt/minicrm/bigdata/part6_graphframes.py --snapshot-id latest
     ```
 
-    Reads validated CRM-17 Silver Parquet (`s3a://minicrm-datalake/silver/saas_events`), builds tenant-qualified `USER`/`ROLE`/`RESOURCE` vertices and `HAS_ROLE`/`CAN_ACCESS`/`ACCESSED` edges, rejects invalid relationships, executes motif queries, degree analyses, and anomaly review-signal detection, and exports deterministic GraphX-reusable Parquet snapshots to `s3a://minicrm-datalake/graphs/graphframes/snapshots/`; see [`crm19_graphframes_analytics.ipynb`](../../infra/notebooks/crm19_graphframes_analytics.ipynb).
+    Reads validated Silver Parquet (`s3a://minicrm-datalake/silver/saas_events`), builds tenant-qualified `USER`/`ROLE`/`RESOURCE` vertices and `HAS_ROLE`/`CAN_ACCESS`/`ACCESSED` edges, rejects invalid relationships, executes motif queries, degree analyses, and anomaly review-signal detection, and exports deterministic GraphX-reusable Parquet snapshots to `s3a://minicrm-datalake/graphs/graphframes/snapshots/`; see [`crm19_graphframes_analytics.ipynb`](../../infra/notebooks/crm19_graphframes_analytics.ipynb).
 
-13. **GraphX & Distributed Graph Analytics (`bigdata/graphs/graphx/`):**
+13. **GraphX & Distributed Graph Analytics (`bigdata/graphx/`):**
 
     ```sh
-    docker run --rm -v "$(pwd)/bigdata/graphs/graphx:/work" -v minicrm_sbt_cache:/root/.cache -w /work \
+    docker run --rm -v "$(pwd)/bigdata/graphx:/work" -w /work \
       sbtscala/scala-sbt:eclipse-temurin-jammy-11.0.22_7_1.9.9_2.12.18 sbt test package
 
     docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
@@ -160,22 +161,20 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
       --class com.minicrm.graphx.GraphXAnalytics \
       --conf spark.jars.ivy=/tmp/.ivy2 \
       --packages org.apache.hadoop:hadoop-aws:3.3.4 \
-      /opt/minicrm/bigdata/graphs/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
+      /opt/minicrm/bigdata/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
       --snapshot-id crm19_v1 --partition-strategy EdgePartition2D --demo
     ```
 
-    Compiles and tests the Scala 2.12 / Spark 3.5.5 GraphX project, consumes CRM-19's deterministic Parquet snapshot, runs `inDegrees`/`outDegrees`/`degrees`, `connectedComponents`, `pageRank`, anomaly detection, and GraphFrames parity checks, and exports Parquet results under `s3a://minicrm-datalake/graphs/graphx/snapshots/`. For an interactive academic walkthrough in `spark-shell`, pass `-i /opt/minicrm/bigdata/graphs/graphx/examples/demo_queries.scala`.
+    Compiles and tests the Scala 2.12 / Spark 3.5.5 GraphX project, consumes the deterministic Parquet snapshot, runs `inDegrees`/`outDegrees`/`degrees`, `connectedComponents`, `pageRank`, anomaly detection, and GraphFrames parity checks, and exports Parquet results under `s3a://minicrm-datalake/graphs/graphx/snapshots/`.
 
-14. **Analytics Exporter (`bigdata/export/`):**
+14. **Analytics Exporter (`bigdata/exporter.py`):**
 
     ```sh
-    python3 -m venv bigdata/export/.venv
-    bigdata/export/.venv/bin/pip install -r bigdata/export/requirements-dev.txt
-    set -a && . ./bigdata/export/.env.example && set +a
-    bigdata/export/.venv/bin/python -m bigdata.export.exporter --once
+    set -a && . ./bigdata/.env.example && set +a
+    bigdata/.venv/bin/python bigdata/exporter.py --once
     ```
 
-    Connects to PostgreSQL using least-privilege `minicrm_analytics_exporter` credentials (`ANALYTICS_DB_URL`), reads CRM-18 Gold Delta tables (`s3a://minicrm-datalake/gold/*`) plus CRM-19/CRM-20 graph analytics Parquet (including compact `graph.topology` snapshots) from MinIO (`s3a://minicrm-datalake/graphs/*`), enforces `REAL`/`SIMULATED` and real-workspace isolation, and performs incremental freshness-guarded upserts into `analytics_snapshots` (omit `--once` for continuous polling every `EXPORT_INTERVAL_SECONDS`; rotate `minicrm_analytics_exporter` password outside local dev).
+    Connects to PostgreSQL using least-privilege `minicrm_analytics_exporter` credentials (`ANALYTICS_DB_URL`), reads Gold Delta tables (`s3a://minicrm-datalake/gold/*`) plus GraphFrames/GraphX Parquet (including compact `graph.topology` snapshots) from MinIO (`s3a://minicrm-datalake/graphs/*`), enforces `REAL`/`SIMULATED` and real-workspace isolation, and performs incremental freshness-guarded upserts into `analytics_snapshots` (omit `--once` for continuous polling every `EXPORT_INTERVAL_SECONDS`; rotate `minicrm_analytics_exporter` password outside local dev).
 
 15. **Analytics Dashboards (`/analytics`):** Open `/analytics` after signing in as a workspace `ADMIN` or `MANAGER` to inspect workspace (`REAL`) PostgreSQL snapshots or switch to `Academic Demo (SIMULATED)` for isolated synthetic tenant datasets, windowed time-series charts, interactive vertex/edge exploration, PageRank/degree rankings, and anomaly review signals.
 
@@ -186,12 +185,9 @@ Prerequisites: Go `1.25+`, Node.js `22+`, pnpm `12+`, Python `3.9+`, and Docker 
 | Infrastructure (repo root) | `docker compose --env-file .env.example config -q`, `docker compose --env-file .env.example up -d`, `docker compose --env-file .env.example ps` |
 | Backend (`backend/`) | `test -z "$(gofmt -l .)"`, `go vet ./...`, `go mod verify`, `DATABASE_URL=... KAFKA_BROKERS=... go test -race -cover ./...`, `go build ./cmd/api ./cmd/migrate ./cmd/outbox` |
 | Frontend (`frontend/`) | `pnpm lint`, `pnpm typecheck`, `pnpm audit --audit-level=high`, `pnpm test`, `pnpm build` |
-| Big Data Producer (`bigdata/producer/`) | `KAFKA_BROKERS=localhost:9094 bigdata/producer/.venv/bin/pytest -c bigdata/producer/pytest.ini bigdata/producer/tests` |
-| Big Data Spark Batch (`bigdata/batch/`) | `docker exec minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.batch.tests.test_batch bigdata.batch.tests.test_sql_analytics"` |
-| Big Data Spark Streaming (`bigdata/streaming/`) | `bigdata/producer/.venv/bin/pytest -v bigdata/streaming/tests/` (schema checks) and `docker exec -e RUN_LIVE_STREAM_TEST=1 -e KAFKA_BOOTSTRAP_SERVERS=kafka:9092 -e SPARK_STREAMING_PACKAGES=org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4,io.delta:delta-spark_2.12:3.3.3 minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.streaming.tests.test_streaming bigdata.streaming.tests.test_bronze_to_silver bigdata.streaming.tests.test_gold_delta"` |
-| Big Data GraphFrames (`bigdata/graphs/graphframes/`) | `python3 -m unittest -v bigdata/graphs/graphframes/tests/test_graphframes.py` (schema checks) and `docker exec minicrm-spark-master /bin/bash -c "PYTHONPATH=/opt/minicrm:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip python3 -m unittest -v bigdata.graphs.graphframes.tests.test_graphframes"` |
-| Big Data GraphX (`bigdata/graphs/graphx/`) | `docker run --rm -v "$(pwd)/bigdata/graphs/graphx:/work" -v minicrm_sbt_cache:/root/.cache -w /work sbtscala/scala-sbt:eclipse-temurin-jammy-11.0.22_7_1.9.9_2.12.18 sbt test package` |
-| Big Data Analytics Exporter (`bigdata/export/`) | `bigdata/export/.venv/bin/pytest -v bigdata/export/tests/` (unit) and with `ANALYTICS_TEST_ADMIN_URL`, `ANALYTICS_DB_URL`, `RUN_LIVE_MINIO_EXPORT_TEST=1` set for live PostgreSQL + MinIO integration |
+| Big Data Host (`bigdata/`) | `PYTHONPATH=. bigdata/.venv/bin/pytest -q bigdata/tests/test_producer.py bigdata/tests/test_exporter.py` |
+| Big Data Spark (`bigdata/tests/`) | `docker exec minicrm-spark-master sh -c 'PYTHONPATH=/opt/minicrm:/opt/spark/python:$(echo /opt/spark/python/lib/py4j-*.zip) python3 -m unittest bigdata.tests.test_part2_rdd bigdata.tests.test_part3_sql bigdata.tests.test_part4_streaming'`, `... python3 -m unittest bigdata.tests.test_part5_delta`, `... python3 -m unittest bigdata.tests.test_part6_graphframes` |
+| Big Data GraphX (`bigdata/graphx/`) | `docker run --rm -v "$(pwd)/bigdata/graphx:/work" -w /work sbtscala/scala-sbt:eclipse-temurin-jammy-11.0.22_7_1.9.9_2.12.18 sbt test package` |
 | Full-stack E2E (`frontend/`) | With PostgreSQL + Go backend running on `:8080` and `frontend/out/` built: `pnpm test:e2e` |
 | Git hygiene (repo root) | `git status --short`, `git diff --check`, `git diff --check origin/main...HEAD` |
 

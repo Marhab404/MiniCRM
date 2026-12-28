@@ -1,0 +1,5 @@
+kafka-python>=2.0.2
+psycopg[binary]>=3.2.0
+pyarrow>=18.0.0
+deltalake>=0.22.0
+# Spark jobs execute inside minicrm-spark-master (Spark 3.5.5 pre-installed)

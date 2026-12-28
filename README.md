@@ -80,71 +80,70 @@ MiniCRM follows the **Core + Plug-and-Play Modules + Lightweight CQRS** architec
 
 ## Big Data Execution Workflows
 
-1. **Generate synthetic dataset & stream to Kafka:**
+See [bigdata/README.md](bigdata/README.md) for the full 6-part schema, algorithm explanations, and architecture diagram.
+
+1. **Setup unified Big Data Python environment & generate dataset:**
 
    ```sh
-   python3 -m venv bigdata/producer/.venv
-   bigdata/producer/.venv/bin/pip install -r bigdata/producer/requirements-dev.txt
-   PYTHONPATH=bigdata bigdata/producer/.venv/bin/python -m producer.main batch --seed 42 --tenants 200 --events 50000 --output-dir bigdata/datasets
-   PYTHONPATH=bigdata bigdata/producer/.venv/bin/python -m producer.main stream --brokers localhost:9094 --topic saas_events --rate 25 --max-events 500
+   python3 -m venv bigdata/.venv
+   bigdata/.venv/bin/pip install -r bigdata/requirements-dev.txt
+   bigdata/.venv/bin/python bigdata/part0_producer.py batch --seed 42 --tenants 200 --events 50000 --output-dir bigdata/datasets
+   bigdata/.venv/bin/python bigdata/part0_producer.py stream --brokers localhost:9094 --topic saas_events --rate 25 --max-events 500
    ```
 
-2. **Run Spark RDD & Spark SQL/DataFrames batch jobs:**
+2. **Run Spark RDD & Spark SQL/DataFrames batch jobs (Parts 2–3):**
 
    ```sh
-   docker exec minicrm-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/minicrm/bigdata/batch/rdd_job.py --partitions 4
-   docker exec minicrm-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/minicrm/bigdata/batch/sql_analytics.py
+   docker exec minicrm-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/minicrm/bigdata/part2_rdd_batch.py --partitions 4
+   docker exec minicrm-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/minicrm/bigdata/part3_sql_dataframes.py
    ```
 
-3. **Run Structured Streaming (Kafka -> Bronze -> Silver -> Gold Delta Lake):**
+3. **Run Structured Streaming (Parts 4–5: Kafka -> Bronze -> Silver -> Gold Delta Lake):**
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/streaming/pipeline.py --available-now
+     /opt/minicrm/bigdata/part4_kafka_streaming.py --available-now
 
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/streaming/bronze_to_silver.py --available-now
+     /opt/minicrm/bigdata/part5_medallion_delta.py silver --available-now
 
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5,org.apache.hadoop:hadoop-aws:3.3.4,io.delta:delta-spark_2.12:3.3.3 \
-     /opt/minicrm/bigdata/streaming/gold_aggregations.py --available-now
+     /opt/minicrm/bigdata/part5_medallion_delta.py gold --available-now
    ```
 
-4. **Run GraphFrames & Scala GraphX analytics:**
+4. **Run GraphFrames & Scala GraphX analytics (Part 6):**
 
    ```sh
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages io.graphframes:graphframes-spark3_2.12:0.12.3,org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/graphs/graphframes/graph_analytics.py --snapshot-id crm19_v1
+     /opt/minicrm/bigdata/part6_graphframes.py --snapshot-id crm19_v1
 
-   docker run --rm -v "$(pwd)/bigdata/graphs/graphx:/work" -v minicrm_sbt_cache:/root/.cache -w /work \
+   docker run --rm -v "$(pwd)/bigdata/graphx:/work" -w /work \
      sbtscala/scala-sbt:eclipse-temurin-jammy-11.0.22_7_1.9.9_2.12.18 sbt test package
 
    docker exec minicrm-spark-master /opt/spark/bin/spark-submit \
      --master spark://spark-master:7077 --class com.minicrm.graphx.GraphXAnalytics --conf spark.jars.ivy=/tmp/.ivy2 \
      --packages org.apache.hadoop:hadoop-aws:3.3.4 \
-     /opt/minicrm/bigdata/graphs/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
+     /opt/minicrm/bigdata/graphx/target/scala-2.12/minicrm-graphx_2.12-0.1.0.jar \
      --snapshot-id crm19_v1 --partition-strategy EdgePartition2D --demo
    ```
 
 5. **Export snapshots to PostgreSQL & view `/analytics`:**
 
    ```sh
-   python3 -m venv bigdata/export/.venv
-   bigdata/export/.venv/bin/pip install -r bigdata/export/requirements-dev.txt
-   set -a && . ./bigdata/export/.env.example && set +a
-   bigdata/export/.venv/bin/python -m bigdata.export.exporter --once
+   set -a && . ./bigdata/.env.example && set +a
+   bigdata/.venv/bin/python bigdata/exporter.py --once
    ```
 
 ## Verification & Academic Deliverables
 
 - **Test & Verification Matrix:** See [Development Guide](docs/foundation/development.md#verification-commands) for the full backend, frontend, Playwright E2E + accessibility (`axe-core`), Spark batch/streaming/Delta/GraphFrames, GraphX, and exporter test commands.
-- **10-Minute Academic Demo Script:** [CRM-23 Demo Guide](docs/implementations/CRM-23/demo_guide.md).
-- **Academic Validation Report (<= 10 pages):** [minicrm_academic_report.pdf](docs/academic/minicrm_academic_report.pdf) with collected evidence under [`docs/implementations/CRM-23/evidence/`](docs/implementations/CRM-23/evidence/).
+- **Overleaf Academic Report (`<= 10` pages):** [docs/rapport/rapport.tex](docs/rapport/rapport.tex) with collected assets under [`docs/rapport/assets/`](docs/rapport/assets/).
 - **Technical Documentation:** Start with [Documentation Guide](GUIDE.md), [Architecture Specification](docs/foundation/architecture.md), and the [Implementation Board](docs/implementations/board.md).
