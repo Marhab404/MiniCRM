@@ -90,6 +90,30 @@ services:
     networks:
       - minicrm-net
 
+  spark-worker-2:
+    image: apache/spark:3.5.5
+    container_name: minicrm-spark-worker-2
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+      spark://spark-master:7077 --webui-port 8081
+    environment:
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-1}
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-1g}
+    ports:
+      - "${SPARK_WORKER_2_UI_PORT:-8083}:8081"
+    volumes:
+      - ./bigdata:/opt/minicrm/bigdata
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - minicrm-net
+
   minio:
     image: pgsty/minio:latest
     container_name: minicrm-minio
