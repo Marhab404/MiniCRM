@@ -83,10 +83,44 @@ def _write_local_gold_and_graph_datasets(tmp_path: Path, tenant_real: str, tenan
     gold_dir.mkdir(parents=True, exist_ok=True)
     write_deltalake(str(gold_dir), gold_table, mode="overwrite")
 
-    # GraphFrames Parquet outputs
-    gf_dir = tmp_path / "graphframes" / "snapshots" / "test_snap" / "analytics"
+    # GraphFrames Parquet outputs (analytics + vertices/edges for graph.topology)
+    gf_snap_dir = tmp_path / "graphframes" / "snapshots" / "test_snap"
+    gf_dir = gf_snap_dir / "analytics"
+    for sub in ("vertices", "edges"):
+        (gf_snap_dir / sub).mkdir(parents=True, exist_ok=True)
     for sub in ("degrees", "motifs", "anomalies"):
         (gf_dir / sub).mkdir(parents=True, exist_ok=True)
+
+    pq.write_table(
+        pa.table(
+            {
+                "id": [f"REAL:{tenant_real}:USER:u1", f"REAL:{tenant_real}:RESOURCE:deal:d1"],
+                "vertex_type": ["USER", "RESOURCE"],
+                "source": ["REAL", "REAL"],
+                "tenant_id": [tenant_real, tenant_real],
+                "entity_id": ["u1", "d1"],
+                "resource_type": [None, "deal"],
+                "label": ["u1", "deal:d1"],
+            }
+        ),
+        gf_snap_dir / "vertices" / "part-0.parquet",
+    )
+    pq.write_table(
+        pa.table(
+            {
+                "src": [f"REAL:{tenant_real}:USER:u1"],
+                "dst": [f"REAL:{tenant_real}:RESOURCE:deal:d1"],
+                "relationship": ["ACCESSED"],
+                "source": ["REAL"],
+                "tenant_id": [tenant_real],
+                "is_authorized_edge": [False],
+                "event_count": [3],
+                "actions": [["deal.list"]],
+                "allowed_actions": [[]],
+            }
+        ),
+        gf_snap_dir / "edges" / "part-0.parquet",
+    )
 
     pq.write_table(
         pa.table(
@@ -267,6 +301,7 @@ def test_collect_all_snapshots_from_gold_graphframes_and_graphx(tmp_path: Path) 
     assert stats["gold_loaded"] == 2
     assert stats["graphframes_loaded"] == 2
     assert stats["graphx_loaded"] == 2
+    assert stats["graph_topology_loaded"] == 1
     assert stats["skipped_invalid_source_rows"] == 1
 
     keys = {(s.source, s.tenant_id, s.metric_key) for s in snaps}
@@ -276,6 +311,7 @@ def test_collect_all_snapshots_from_gold_graphframes_and_graphx(tmp_path: Path) 
     assert ("REAL", t_real, "graphframes.anomalies") in keys
     assert ("REAL", t_real, "graphx.summary") in keys
     assert ("REAL", t_real, "graphx.anomalies") in keys
+    assert ("REAL", t_real, "graph.topology") in keys
 
 
 def test_dedup_incremental_watermark_and_retry_recovery() -> None:
